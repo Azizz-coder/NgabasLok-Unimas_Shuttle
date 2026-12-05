@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Nfc, Volume2 } from 'lucide-react';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 import { ArrivalAlarmOverlay } from './components/ArrivalAlarmOverlay';
 import { DriverView } from './components/DriverView';
 import { HeaderAndOkuBar } from './components/HeaderAndOkuBar';
@@ -595,6 +596,7 @@ export default function App() {
         }}
         onSpeakAlarm={() => speakText(TRANSLATIONS[language].alarmSubtext, language)}
       />
+      <SpeedInsights />
     </div>
   );
 }
