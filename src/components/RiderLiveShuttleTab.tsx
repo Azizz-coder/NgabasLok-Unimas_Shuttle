@@ -604,7 +604,7 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
               <iframe
                 title={t.campusMapTitle}
                 aria-label={t.campusMapTitle}
-                src="https://www.google.com/maps/d/embed?mid=1qS9FrZz4ivsGwYjYpn_AstRGxR4&ehbc=2E312F"
+                src="https://www.google.com/maps/d/embed?mid=1qS9FrZz4ivsGwYjYpn_AstRGxR4&ehbc=2E312F&loading=async"
                 width="100%"
                 height="220"
                 style={{ border: 0, borderRadius: '12px' }}
