@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Download, FileJson, MessageSquareHeart, Star, Trash2, X } from 'lucide-react';
 import { TRANSLATIONS } from '../data/translations';
-import type { Language, RouteId, RouteDefinition } from '../types/shuttle';
+import type { Language, RouteId, RouteDefinition, ViewMode } from '../types/shuttle';
 import {
   buildFeedbackSummary,
   clearFeedbackEntries,
@@ -21,6 +21,8 @@ interface FeedbackWidgetProps {
   activeRouteId: RouteId;
   routes: Record<RouteId, RouteDefinition>;
   currentStopName: string;
+  /** Active mode from the parent; management controls are driver-only. */
+  viewMode: ViewMode;
 }
 
 const TAG_KEYS: FeedbackTag[] = [
@@ -46,8 +48,10 @@ export const FeedbackWidget: React.FC<FeedbackWidgetProps> = ({
   activeRouteId,
   routes,
   currentStopName,
+  viewMode,
 }) => {
   const t = TRANSLATIONS[language];
+  const isDriver = viewMode === 'driver';
   const [open, setOpen] = useState(false);
   const [rating, setRating] = useState<FeedbackRating | null>(null);
   const [tags, setTags] = useState<FeedbackTag[]>([]);
@@ -165,77 +169,80 @@ export const FeedbackWidget: React.FC<FeedbackWidgetProps> = ({
                     {t.feedbackSavedMsg}
                   </div>
 
-                  <div className="text-xs space-y-1.5">
-                    <p className="font-extrabold">{t.feedbackSummaryTitle}</p>
-                    <p>
-                      {t.feedbackTotalLabel}: {summary.total}
-                      {summary.averageRating !== null && (
-                        <>
-                          {' · '}
-                          {t.feedbackAvgLabel}: {summary.averageRating}/5
-                        </>
+                  {isDriver && (
+                    <div className="space-y-4" data-testid="feedback-management-controls">
+                      <div className="text-xs space-y-1.5">
+                        <p className="font-extrabold">{t.feedbackSummaryTitle}</p>
+                        <p>
+                          {t.feedbackTotalLabel}: {summary.total}
+                          {summary.averageRating !== null && (
+                            <>
+                              {' · '}
+                              {t.feedbackAvgLabel}: {summary.averageRating}/5
+                            </>
+                          )}
+                        </p>
+                        <p className="opacity-75">{t.feedbackLocalOnlyNote}</p>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => downloadFeedbackFile(entries, 'csv')}
+                          aria-label={t.feedbackExportCsv}
+                          className={`min-h-[44px] px-4 py-2 rounded-xl font-extrabold text-xs flex items-center gap-2 cursor-pointer ${
+                            highContrast ? 'bg-[#FFE033] text-black' : 'bg-[#74B816] text-white'
+                          }`}
+                        >
+                          <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>{t.feedbackExportCsv}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => downloadFeedbackFile(entries, 'json')}
+                          aria-label={t.feedbackExportJson}
+                          className={`min-h-[44px] px-4 py-2 rounded-xl font-extrabold text-xs flex items-center gap-2 border cursor-pointer ${
+                            highContrast
+                              ? 'bg-[#121212] text-[#FFE033] border-[#FFE033]'
+                              : 'bg-white text-[#212529] border-[#CED4DA]'
+                          }`}
+                        >
+                          <FileJson className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>{t.feedbackExportJson}</span>
+                        </button>
+                      </div>
+
+                      {entries.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            clearFeedbackEntries();
+                            setEntries([]);
+                            resetForm();
+                          }}
+                          aria-label={t.feedbackClear}
+                          className={`min-h-[44px] px-4 py-2 rounded-xl font-extrabold text-xs flex items-center gap-1.5 border cursor-pointer ${
+                            highContrast
+                              ? 'bg-black text-[#FFE033] border-[#FFE033]'
+                              : 'bg-[#FFF5F5] text-[#E03131] border-[#FFA8A8]'
+                          }`}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>{t.feedbackClear}</span>
+                        </button>
                       )}
-                    </p>
-                    <p className="opacity-75">{t.feedbackLocalOnlyNote}</p>
-                  </div>
+                    </div>
+                  )}
 
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => downloadFeedbackFile(entries, 'csv')}
-                      aria-label={t.feedbackExportCsv}
-                      className={`min-h-[44px] px-4 py-2 rounded-xl font-extrabold text-xs flex items-center gap-2 cursor-pointer ${
-                        highContrast ? 'bg-[#FFE033] text-black' : 'bg-[#74B816] text-white'
-                      }`}
-                    >
-                      <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>{t.feedbackExportCsv}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => downloadFeedbackFile(entries, 'json')}
-                      aria-label={t.feedbackExportJson}
-                      className={`min-h-[44px] px-4 py-2 rounded-xl font-extrabold text-xs flex items-center gap-2 border cursor-pointer ${
-                        highContrast
-                          ? 'bg-[#121212] text-[#FFE033] border-[#FFE033]'
-                          : 'bg-white text-[#212529] border-[#CED4DA]'
-                      }`}
-                    >
-                      <FileJson className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>{t.feedbackExportJson}</span>
-                    </button>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={resetForm}
-                      className={`min-h-[44px] px-4 py-2 rounded-xl font-extrabold text-xs cursor-pointer ${
-                        highContrast ? 'bg-[#FFE033] text-black' : 'bg-[#3B5BDB] text-white'
-                      }`}
-                    >
-                      {t.feedbackAnother}
-                    </button>
-                    {entries.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          clearFeedbackEntries();
-                          setEntries([]);
-                          resetForm();
-                        }}
-                        aria-label={t.feedbackClear}
-                        className={`min-h-[44px] px-4 py-2 rounded-xl font-extrabold text-xs flex items-center gap-1.5 border cursor-pointer ${
-                          highContrast
-                            ? 'bg-black text-[#FFE033] border-[#FFE033]'
-                            : 'bg-[#FFF5F5] text-[#E03131] border-[#FFA8A8]'
-                        }`}
-                      >
-                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>{t.feedbackClear}</span>
-                      </button>
-                    )}
-                  </div>
+                  <button
+                    type="button"
+                    onClick={resetForm}
+                    className={`min-h-[44px] px-4 py-2 rounded-xl font-extrabold text-xs cursor-pointer ${
+                      highContrast ? 'bg-[#FFE033] text-black' : 'bg-[#3B5BDB] text-white'
+                    }`}
+                  >
+                    {t.feedbackAnother}
+                  </button>
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -346,8 +353,8 @@ export const FeedbackWidget: React.FC<FeedbackWidgetProps> = ({
                 </div>
               )}
 
-              {/* Recent entries preview for testers */}
-              {entries.length > 0 && !submitted && (
+              {/* Tester-side management preview: driver mode only */}
+              {isDriver && entries.length > 0 && !submitted && (
                 <div className="pt-3 border-t border-[#E9ECEF] text-xs space-y-1.5">
                   <p className="font-extrabold">
                     {t.feedbackSummaryTitle}: {summary.total}

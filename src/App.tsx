@@ -683,7 +683,9 @@ export default function App() {
       />
       </Suspense>
 
-      {/* Local-only rider feedback for hackathon testing (no personal data) */}
+      {/* Local-only rider feedback for hackathon testing (no personal data).
+          Submission stays open to riders and drivers; summary/export/clear
+          management controls render in driver mode only. */}
       <FeedbackWidget
         language={language}
         highContrast={highContrast}
@@ -692,6 +694,7 @@ export default function App() {
         currentStopName={
           routeData.routes[activeRouteId].stops[busStates[activeRouteId].currentStopIndex]
         }
+        viewMode={viewMode}
       />
     </div>
   );
