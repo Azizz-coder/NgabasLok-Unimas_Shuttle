@@ -1,0 +1,8 @@
+{
+  "name": "Ngabas Lok — UNIMAS Smart Shuttle",
+  "description": "Real-time UNIMAS campus shuttle tracker, MPP route loops, OKU accessibility controls, drop-off wake-up alarms, instant visitor QR passes, and driver operations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
