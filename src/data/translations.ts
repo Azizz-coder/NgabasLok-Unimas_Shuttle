@@ -148,7 +148,6 @@ export interface CopyBundle {
   driverAcknowledgedMsg: string;
   offlineCachedTitle: string;
   offlineCachedSubtitle: string;
-  offlineLiveTitle: string;
   offlineLiveSubtitle: string;
   liveDataTitle: string;
   liveDataSubtitle: string;
@@ -300,7 +299,6 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     driverAcknowledgedMsg: 'Driver acknowledged your request',
     offlineCachedTitle: 'Cached · Offline mode',
     offlineCachedSubtitle: 'Route loops, stops, and schedules loaded from your device',
-    offlineLiveTitle: 'Cached · Serving latest saved data',
     offlineLiveSubtitle: 'Network unavailable — showing last saved route info',
     liveDataTitle: 'Live · Up to date',
     liveDataSubtitle: 'Routes, stops, and schedules synced from the shuttle server',
@@ -450,7 +448,6 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     driverAcknowledgedMsg: 'Pemandu telah mengesahkan permintaan anda',
     offlineCachedTitle: 'Cache · Mod Luar Talian',
     offlineCachedSubtitle: 'Laluan, hentian, dan jadual dimuatkan dari peranti anda',
-    offlineLiveTitle: 'Cache · Paparan data tersimpan terkini',
     offlineLiveSubtitle: 'Rangkaian tidak tersedia — memaparkan maklumat laluan tersimpan terakhir',
     liveDataTitle: 'Langsung · Terkini',
     liveDataSubtitle: 'Laluan, hentian, dan jadual disegerak dari pelayan bas',
@@ -600,7 +597,6 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     driverAcknowledgedMsg: 'Dreba dah terima pesanan kitak',
     offlineCachedTitle: 'Cache · Mode Offline',
     offlineCachedSubtitle: 'Laluan, hentian, ngan jadual muat ari peranti kitak',
-    offlineLiveTitle: 'Cache · Papar data simpan tok',
     offlineLiveSubtitle: 'Network dak ada — papar info laluan terakhir ke simpan',
     liveDataTitle: 'Langsung · Terkini',
     liveDataSubtitle: 'Laluan, hentian, ngan jadual sync ari server bas',
@@ -749,7 +745,6 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     driverAcknowledgedMsg: 'أكد السائق استلام طلبك',
     offlineCachedTitle: 'مخزّن · وضع عدم الاتصال',
     offlineCachedSubtitle: 'المسارات والمحطات والجداول محمّلة من جهازك',
-    offlineLiveTitle: 'مخزّن · عرض آخر البيانات المحفوظة',
     offlineLiveSubtitle: 'الشبكة غير متاحة — يتم عرض آخر معلومات المسار المحفوظة',
     liveDataTitle: 'مباشر · محدث',
     liveDataSubtitle: 'يتم مزامنة المسارات والمحطات والجداول من خادم الحافلات',
@@ -897,7 +892,6 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     driverAcknowledgedMsg: '司机已确认收到您的请求',
     offlineCachedTitle: '已缓存 · 离线模式',
     offlineCachedSubtitle: '路线环线、站点与班次表已从本地设备加载',
-    offlineLiveTitle: '已缓存 · 显示最近保存数据',
     offlineLiveSubtitle: '网络不可用——正显示最近保存的路线信息',
     liveDataTitle: '实时 · 数据最新',
     liveDataSubtitle: '路线、站点与班次表已与校巴服务器同步',

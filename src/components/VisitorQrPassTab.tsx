@@ -37,12 +37,15 @@ export const VisitorQrPassTab: React.FC<VisitorQrPassTabProps> = ({
 
   const activePass = issuedPasses[0] ?? null;
 
+  // The countdown re-renders once per second, but only while a pass is on
+  // screen — no timer runs when the tab opens with no pass yet.
   useEffect(() => {
+    if (!activePass) return;
     const interval = window.setInterval(() => {
       setNowMs(Date.now());
     }, 1000);
     return () => window.clearInterval(interval);
-  }, []);
+  }, [activePass]);
 
   useEffect(() => {
     if (!activePass) {

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   BellRing,
   Bot,
@@ -126,6 +126,27 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
 
   const [originCat, setOriginCat] = useState<StopCategory>(pickupPlace.category);
   const [destCat, setDestCat] = useState<StopCategory>(dropoffPlace.category);
+
+  // Defer the third-party Google Maps embed until the browser is idle so it
+  // never competes with the first paint of the live shuttle tab. Falls back
+  // to a timeout for browsers without requestIdleCallback.
+  const [mapReady, setMapReady] = useState(false);
+  useEffect(() => {
+    if (mapReady) return;
+    const showMap = () => setMapReady(true);
+    const ric = (window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    }).requestIdleCallback;
+    if (typeof ric === 'function') {
+      const id = ric(showMap, { timeout: 1500 });
+      return () => {
+        (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(id);
+      };
+    }
+    const timer = window.setTimeout(showMap, 1200);
+    return () => window.clearTimeout(timer);
+  }, [mapReady]);
 
   // Compact Smart Shuttle AI Strip state
   const [aiExpanded, setAiExpanded] = useState(true);
@@ -601,15 +622,26 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
               <span className="text-xs font-bold">UNIMAS Kota Samarahan</span>
             </div>
             <div className="p-3">
-              <iframe
-                title={t.campusMapTitle}
-                aria-label={t.campusMapTitle}
-                src="https://www.google.com/maps/d/embed?mid=1qS9FrZz4ivsGwYjYpn_AstRGxR4&ehbc=2E312F&loading=async"
-                width="100%"
-                height="220"
-                style={{ border: 0, borderRadius: '12px' }}
-                loading="lazy"
-              />
+              {!mapReady ? (
+                <div
+                  data-testid="campus-map-placeholder"
+                  role="status"
+                  aria-label={t.campusMapTitle}
+                  className="w-full h-[220px] rounded-xl border border-[#E9ECEF] bg-[#F8F9FA] animate-pulse flex items-center justify-center text-xs font-semibold opacity-60"
+                >
+                  {t.campusMapTitle}…
+                </div>
+              ) : (
+                <iframe
+                  title={t.campusMapTitle}
+                  aria-label={t.campusMapTitle}
+                  src="https://www.google.com/maps/d/embed?mid=1qS9FrZz4ivsGwYjYpn_AstRGxR4&ehbc=2E312F&loading=async"
+                  width="100%"
+                  height="220"
+                  style={{ border: 0, borderRadius: '12px' }}
+                  loading="lazy"
+                />
+              )}
             </div>
           </section>
         </div>

@@ -94,7 +94,6 @@ export const FeedbackWidget: React.FC<FeedbackWidgetProps> = ({
   };
 
   const summary = buildFeedbackSummary(entries);
-  const routeOptions = Object.values(routes);
 
   const panelClass = highContrast
     ? 'bg-black text-[#FFE033] border-[#FFE033]'

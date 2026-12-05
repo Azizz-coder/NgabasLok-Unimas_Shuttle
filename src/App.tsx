@@ -2,7 +2,6 @@ import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { CloudOff, Nfc, Volume2, Wifi } from 'lucide-react';
 import { HeaderAndOkuBar } from './components/HeaderAndOkuBar';
 import { RiderLiveShuttleTab } from './components/RiderLiveShuttleTab';
-import { FeedbackWidget } from './components/FeedbackWidget';
 import { LANGUAGE_META, TRANSLATIONS } from './data/translations';
 import type {
   AlarmState,
@@ -42,6 +41,9 @@ const VisitorQrPassTab = lazy(() =>
 );
 const ArrivalAlarmOverlay = lazy(() =>
   import('./components/ArrivalAlarmOverlay').then((m) => ({ default: m.ArrivalAlarmOverlay })),
+);
+const FeedbackWidget = lazy(() =>
+  import('./components/FeedbackWidget').then((m) => ({ default: m.FeedbackWidget })),
 );
 
 export default function App() {
@@ -709,17 +711,20 @@ export default function App() {
 
       {/* Local-only rider feedback for hackathon testing (no personal data).
           Submission stays open to riders and drivers; summary/export/clear
-          management controls render in driver mode only. */}
-      <FeedbackWidget
-        language={language}
-        highContrast={highContrast}
-        activeRouteId={activeRouteId}
-        routes={routeData.routes}
-        currentStopName={
-          routeData.routes[activeRouteId].stops[busStates[activeRouteId].currentStopIndex]
-        }
-        viewMode={viewMode}
-      />
+          management controls render in driver mode only. Lazy-loaded so the
+          modal code never blocks the first paint. */}
+      <Suspense fallback={null}>
+        <FeedbackWidget
+          language={language}
+          highContrast={highContrast}
+          activeRouteId={activeRouteId}
+          routes={routeData.routes}
+          currentStopName={
+            routeData.routes[activeRouteId].stops[busStates[activeRouteId].currentStopIndex]
+          }
+          viewMode={viewMode}
+        />
+      </Suspense>
     </div>
   );
 }
