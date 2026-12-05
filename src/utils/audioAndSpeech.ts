@@ -1,14 +1,59 @@
 import { LANGUAGE_META } from '../data/translations';
 import type { Language } from '../types/shuttle';
 
-export function playArrivalChime(): void {
+// Singleton AudioContext created lazily on first user-gesture-driven use so
+// audio setup never runs during initial render and mobile autoplay policies
+// only gate the chime, not the app.
+let sharedCtx: AudioContext | null = null;
+
+function getAudioContext(): AudioContext | null {
+  if (typeof window === 'undefined') return null;
   try {
-    const AudioCtx =
+    const Ctor =
       window.AudioContext ||
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
+    if (!Ctor) return null;
+    if (!sharedCtx) {
+      sharedCtx = new Ctor();
+    }
+    return sharedCtx;
+  } catch {
+    return null;
+  }
+}
 
-    const ctx = new AudioCtx();
+/** Called from user gestures (taps/clicks) to satisfy autoplay unlock. */
+export function unlockAudio(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  try {
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+  } catch {
+    // Ignore audio context restrictions in automated or muted browsers
+  }
+}
+
+export function playArrivalChime(): void {
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') {
+      // Autoplay policy blocked us; attempt resume and play once ready.
+      ctx.resume()
+        .then(() => scheduleChime(ctx))
+        .catch(() => {});
+      return;
+    }
+    scheduleChime(ctx);
+  } catch {
+    // Ignore audio context restrictions in automated or muted browsers
+  }
+}
+
+function scheduleChime(ctx: AudioContext): void {
+  try {
     const now = ctx.currentTime;
 
     const notes = [587.33, 880.0, 1174.66];
@@ -25,12 +70,8 @@ export function playArrivalChime(): void {
       osc.start(now + idx * 0.14);
       osc.stop(now + idx * 0.14 + 0.38);
     });
-
-    window.setTimeout(() => {
-      ctx.close().catch(() => {});
-    }, 1200);
   } catch {
-    // Ignore audio context restrictions in automated or muted browsers
+    // Ignore scheduling failures (e.g. closed context)
   }
 }
 

@@ -15,6 +15,20 @@ async function startServer(): Promise<void> {
   const app = express();
   app.use(express.json({ limit: '64kb' }));
 
+  // Static route/stop/schedule data for the offline-first client cache.
+  app.get('/api/shuttle-routes', async (_req, res) => {
+    try {
+      const { CAMPUS_PLACES, ROUTES } = await import('./src/data/shuttleData.ts');
+      res.json({
+        routes: ROUTES,
+        places: CAMPUS_PLACES,
+        cachedAt: Date.now(),
+      });
+    } catch {
+      res.status(500).json({ error: 'Failed to load shuttle route data.' });
+    }
+  });
+
   app.post('/api/shuttle-ai', async (req, res) => {
     const body = req.body as {
       question?: unknown;

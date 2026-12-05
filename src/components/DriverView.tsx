@@ -10,7 +10,6 @@ import {
   ShieldCheck,
   AlertTriangle,
 } from 'lucide-react';
-import { ROUTES } from '../data/shuttleData';
 import { TRANSLATIONS } from '../data/translations';
 import type {
   BayRequestMarker,
@@ -20,6 +19,7 @@ import type {
   DriverOkuAlert,
   Language,
   OkuIssueType,
+  RouteDefinition,
   RouteId,
   StopManifestEntry,
   VisitorPass,
@@ -46,6 +46,7 @@ interface DriverViewProps {
   onAcknowledgeOkuAlert: (flag: OkuIssueType) => void;
   waitingBayMarker: BayRequestMarker | null;
   stopRequestedMarker: BayRequestMarker | null;
+  routes: Record<RouteId, RouteDefinition>;
 }
 
 export const DriverView: React.FC<DriverViewProps> = ({
@@ -66,7 +67,9 @@ export const DriverView: React.FC<DriverViewProps> = ({
   onAcknowledgeOkuAlert,
   waitingBayMarker,
   stopRequestedMarker,
+  routes,
 }) => {
+  const ROUTES = routes;
   const t = TRANSLATIONS[language];
   const activeRoute = ROUTES[activeRouteId];
   const bus = busStates[activeRouteId];

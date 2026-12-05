@@ -51,8 +51,20 @@ html.oku-high-contrast body {
   animation: deaf-flash-banner 0.85s ease-in-out infinite;
 }
 
+/* Lazy secondary-view loading spinner */
+.tab-loading-spin {
+  animation: tab-spin 0.9s linear infinite;
+}
+
+@keyframes tab-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-deaf-alert {
+  .animate-deaf-alert,
+  .tab-loading-spin {
     animation: none;
   }
 }

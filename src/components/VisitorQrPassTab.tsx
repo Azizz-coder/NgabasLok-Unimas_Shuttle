@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { QrCode, TicketCheck, Volume2, ScanLine } from 'lucide-react';
-import { ROUTES, VALID_PROMO_CODES } from '../data/shuttleData';
+import { VALID_PROMO_CODES } from '../data/shuttleData';
 import { TRANSLATIONS } from '../data/translations';
-import type { Language, RouteId, VisitorPass } from '../types/shuttle';
+import type { Language, RouteDefinition, RouteId, VisitorPass } from '../types/shuttle';
 import { createVisitorPass, validatePromoCode } from '../utils/shuttleLogic';
 import { PassLimeTileIcon } from './UnimasIcons';
 
@@ -15,6 +15,7 @@ interface VisitorQrPassTabProps {
   issuedPasses: VisitorPass[];
   onIssuePass: (pass: VisitorPass) => void;
   onSpeak: (text: string) => void;
+  routes: Record<RouteId, RouteDefinition>;
 }
 
 export const VisitorQrPassTab: React.FC<VisitorQrPassTabProps> = ({
@@ -25,7 +26,9 @@ export const VisitorQrPassTab: React.FC<VisitorQrPassTabProps> = ({
   issuedPasses,
   onIssuePass,
   onSpeak,
+  routes,
 }) => {
+  const ROUTES = routes;
   const t = TRANSLATIONS[language];
   const [promoInput, setPromoInput] = useState('DEVFEST26');
   const [errorMsg, setErrorMsg] = useState('');

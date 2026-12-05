@@ -13,15 +13,16 @@ import {
   UserCheck,
   Users,
 } from 'lucide-react';
-import { CAMPUS_PLACES, ROUTES } from '../data/shuttleData';
 import { TRANSLATIONS } from '../data/translations';
 import type {
   BusState,
+  CampusPlace,
   DayType,
   DriverOkuAlert,
   Language,
   OkuIssueType,
   RiderRole,
+  RouteDefinition,
   RouteId,
   StopCategory,
   WeatherStatus,
@@ -65,6 +66,8 @@ interface RiderLiveShuttleTabProps {
   activeOkuAlerts: DriverOkuAlert[];
   onToggleOkuFlag: (flag: OkuIssueType) => void;
   onSpeakStatus: (text: string) => void;
+  routes: Record<RouteId, RouteDefinition>;
+  places: CampusPlace[];
 }
 
 export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
@@ -93,7 +96,11 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
   activeOkuAlerts,
   onToggleOkuFlag,
   onSpeakStatus,
+  routes,
+  places,
 }) => {
+  const ROUTES = routes;
+  const CAMPUS_PLACES = places;
   const t = TRANSLATIONS[language];
   const activeRoute = ROUTES[activeRouteId];
   const bus = busStates[activeRouteId];

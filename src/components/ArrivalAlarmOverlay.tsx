@@ -1,8 +1,7 @@
 import React from 'react';
 import { BellRing, X, Volume2 } from 'lucide-react';
-import { ROUTES } from '../data/shuttleData';
 import { TRANSLATIONS } from '../data/translations';
-import type { AlarmState, Language } from '../types/shuttle';
+import type { AlarmState, Language, RouteDefinition, RouteId } from '../types/shuttle';
 import { SosAlarmTileIcon } from './UnimasIcons';
 
 interface ArrivalAlarmOverlayProps {
@@ -12,6 +11,7 @@ interface ArrivalAlarmOverlayProps {
   deafVisualAlert: boolean;
   onDismiss: () => void;
   onSpeakAlarm: () => void;
+  routes: Record<RouteId, RouteDefinition>;
 }
 
 export const ArrivalAlarmOverlay: React.FC<ArrivalAlarmOverlayProps> = ({
@@ -21,7 +21,9 @@ export const ArrivalAlarmOverlay: React.FC<ArrivalAlarmOverlayProps> = ({
   deafVisualAlert,
   onDismiss,
   onSpeakAlarm,
+  routes,
 }) => {
+  const ROUTES = routes;
   const t = TRANSLATIONS[language];
   const routeName = ROUTES[alarm.routeId].name[language];
 

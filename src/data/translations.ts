@@ -113,6 +113,10 @@ export interface CopyBundle {
   acknowledgeBtn: string;
   acknowledgedLabel: string;
   driverAcknowledgedMsg: string;
+  offlineCachedTitle: string;
+  offlineCachedSubtitle: string;
+  offlineLiveTitle: string;
+  offlineLiveSubtitle: string;
 }
 
 export const TRANSLATIONS: Record<Language, CopyBundle> = {
@@ -221,6 +225,10 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     acknowledgeBtn: 'Acknowledge',
     acknowledgedLabel: 'Acknowledged',
     driverAcknowledgedMsg: 'Driver acknowledged your request',
+    offlineCachedTitle: 'Cached · Offline mode',
+    offlineCachedSubtitle: 'Route loops, stops, and schedules loaded from your device',
+    offlineLiveTitle: 'Cached · Serving latest saved data',
+    offlineLiveSubtitle: 'Network unavailable — showing last saved route info',
   },
   BM: {
     appTitle: 'Ngabas Lok • Bas Pintar',
@@ -327,6 +335,10 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     acknowledgeBtn: 'Sahkan Terima',
     acknowledgedLabel: 'Disahkan',
     driverAcknowledgedMsg: 'Pemandu telah mengesahkan permintaan anda',
+    offlineCachedTitle: 'Cache · Mod Luar Talian',
+    offlineCachedSubtitle: 'Laluan, hentian, dan jadual dimuatkan dari peranti anda',
+    offlineLiveTitle: 'Cache · Paparan data tersimpan terkini',
+    offlineLiveSubtitle: 'Rangkaian tidak tersedia — memaparkan maklumat laluan tersimpan terakhir',
   },
   Sarawak: {
     appTitle: 'Ngabas Lok • Bas Kampus',
@@ -433,6 +445,10 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     acknowledgeBtn: 'Terima',
     acknowledgedLabel: 'Dah Terima',
     driverAcknowledgedMsg: 'Dreba dah terima pesanan kitak',
+    offlineCachedTitle: 'Cache · Mode Offline',
+    offlineCachedSubtitle: 'Laluan, hentian, ngan jadual muat ari peranti kitak',
+    offlineLiveTitle: 'Cache · Papar data simpan tok',
+    offlineLiveSubtitle: 'Network dak ada — papar info laluan terakhir ke simpan',
   },
   AR: {
     appTitle: 'نغاباس لوك • حافلة الحرم الذكية',
@@ -539,6 +555,10 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     acknowledgeBtn: 'تأكيد الاستلام',
     acknowledgedLabel: 'تم التأكيد',
     driverAcknowledgedMsg: 'أكد السائق استلام طلبك',
+    offlineCachedTitle: 'مخزّن · وضع عدم الاتصال',
+    offlineCachedSubtitle: 'المسارات والمحطات والجداول محمّلة من جهازك',
+    offlineLiveTitle: 'مخزّن · عرض آخر البيانات المحفوظة',
+    offlineLiveSubtitle: 'الشبكة غير متاحة — يتم عرض آخر معلومات المسار المحفوظة',
   },
   ZH: {
     appTitle: 'Ngabas Lok • 智能校巴',
@@ -645,5 +665,9 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     acknowledgeBtn: '确认收到',
     acknowledgedLabel: '已确认',
     driverAcknowledgedMsg: '司机已确认收到您的请求',
+    offlineCachedTitle: '已缓存 · 离线模式',
+    offlineCachedSubtitle: '路线环线、站点与班次表已从本地设备加载',
+    offlineLiveTitle: '已缓存 · 显示最近保存数据',
+    offlineLiveSubtitle: '网络不可用——正显示最近保存的路线信息',
   },
 };

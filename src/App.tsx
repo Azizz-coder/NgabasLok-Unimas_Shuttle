@@ -1,11 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Nfc, Volume2 } from 'lucide-react';
-import { ArrivalAlarmOverlay } from './components/ArrivalAlarmOverlay';
-import { DriverView } from './components/DriverView';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { CloudOff, Nfc, Volume2, Wifi } from 'lucide-react';
 import { HeaderAndOkuBar } from './components/HeaderAndOkuBar';
 import { RiderLiveShuttleTab } from './components/RiderLiveShuttleTab';
-import { VisitorQrPassTab } from './components/VisitorQrPassTab';
-import { CAMPUS_PLACES, ROUTES } from './data/shuttleData';
 import { LANGUAGE_META, TRANSLATIONS } from './data/translations';
 import type {
   AlarmState,
@@ -21,7 +17,8 @@ import type {
   ViewMode,
   WeatherStatus,
 } from './types/shuttle';
-import { playArrivalChime, speakText, stopSpeaking } from './utils/audioAndSpeech';
+import { playArrivalChime, speakText, stopSpeaking, unlockAudio } from './utils/audioAndSpeech';
+import { readRouteCache, refreshRouteCache } from './utils/offlineCache';
 import {
   advanceBusStop,
   buildActiveOkuAlerts,
@@ -34,6 +31,17 @@ import {
   shouldAutoEnableVoice,
   shouldTriggerDropOffAlarm,
 } from './utils/shuttleLogic';
+
+// Secondary views load on demand so the rider live tab paints first.
+const DriverView = lazy(() =>
+  import('./components/DriverView').then((m) => ({ default: m.DriverView })),
+);
+const VisitorQrPassTab = lazy(() =>
+  import('./components/VisitorQrPassTab').then((m) => ({ default: m.VisitorQrPassTab })),
+);
+const ArrivalAlarmOverlay = lazy(() =>
+  import('./components/ArrivalAlarmOverlay').then((m) => ({ default: m.ArrivalAlarmOverlay })),
+);
 
 export default function App() {
   const [language, setLanguage] = useState<Language>('EN');
@@ -57,6 +65,36 @@ export default function App() {
     }
     return loadSharedShuttleState(window.localStorage.getItem(SHARED_STATE_STORAGE_KEY));
   });
+
+  // Offline-First Route Cache: routes, stops, and fallback schedule info stay
+  // readable from localStorage even on weak or dropped mobile data.
+  const [routeData, setRouteData] = useState(() => readRouteCache());
+  const [offlineMode, setOfflineMode] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    refreshRouteCache().then((fresh) => {
+      if (cancelled) return;
+      if (fresh) {
+        setRouteData(fresh);
+        setOfflineMode(false);
+      } else if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        setOfflineMode(true);
+      }
+    });
+    const onOnline = () => setOfflineMode(false);
+    const onOffline = () => setOfflineMode(true);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
+  const ROUTES = routeData.routes;
+  const CAMPUS_PLACES = routeData.places;
 
   const {
     activeRouteId,
@@ -153,6 +191,7 @@ export default function App() {
     if (enableTts) {
       setTtsEnabled(true);
     }
+    unlockAudio();
     const summary = buildActiveSpokenSummary();
     setLastSpokenText(summary);
     speakText(summary, language);
@@ -170,6 +209,7 @@ export default function App() {
   }, []);
 
   const handleSimulateNfcTap = () => {
+    unlockAudio();
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);
       url.searchParams.set('voice', '1');
@@ -225,6 +265,7 @@ export default function App() {
     stopName: string,
     bayName: string,
   ) => {
+    unlockAudio();
     setAlarm({
       active: true,
       reason,
@@ -414,6 +455,40 @@ export default function App() {
       />
 
       <main className="max-w-6xl mx-auto px-3 sm:px-6 py-5">
+        {/* Offline-First Cached Route & Stop Indicator */}
+        <section
+          role="status"
+          aria-live="polite"
+          data-testid="offline-cache-indicator"
+          className={`mb-4 rounded-2xl border px-4 py-2.5 flex items-center gap-2.5 text-xs font-semibold ${
+            offlineMode
+              ? highContrast
+                ? 'bg-[#121212] border-[#FFE033] text-[#FFE033]'
+                : 'bg-[#FFF9DB] border-[#F4C430] text-[#5C3C00]'
+              : highContrast
+                ? 'bg-black border-[#FFE033]/40 text-[#FFE033]'
+                : 'bg-white border-[#E9ECEF] text-[#495057] shadow-xs'
+          }`}
+        >
+          {offlineMode ? (
+            <CloudOff
+              className="w-4 h-4 shrink-0"
+              aria-hidden="true"
+            />
+          ) : (
+            <Wifi className="w-4 h-4 shrink-0 opacity-70" aria-hidden="true" />
+          )}
+          <span className="min-w-0 leading-snug">
+            <strong className="font-extrabold">
+              {offlineMode ? t.offlineLiveTitle : t.offlineCachedTitle}
+            </strong>
+            <span className="hidden sm:inline">
+              {' '}
+              — {offlineMode ? t.offlineLiveSubtitle : t.offlineCachedSubtitle}
+            </span>
+          </span>
+        </section>
+
         {viewMode === 'rider' ? (
           <div className="space-y-4">
             {/* Blind & Low-Vision Compact Horizontal Spoken Update & NFC Strip */}
@@ -530,23 +605,29 @@ export default function App() {
               activeOkuAlerts={activeOkuAlerts}
               onToggleOkuFlag={handleToggleOkuFlag}
               onSpeakStatus={(text) => speakIfEnabled(text, true)}
+              routes={routeData.routes}
+              places={routeData.places}
             />
           ) : (
-            <VisitorQrPassTab
-              language={language}
-              highContrast={highContrast}
-              selectedRouteId={activeRouteId}
-              onSelectRoute={(routeId) => setShared((prev) => ({ ...prev, activeRouteId: routeId }))}
-              issuedPasses={issuedPasses}
-              onIssuePass={(pass) =>
-                setShared((prev) => ({ ...prev, issuedPasses: [pass, ...prev.issuedPasses] }))
-              }
-              onSpeak={(text) => speakIfEnabled(text, true)}
-            />
+            <Suspense fallback={<TabSkeleton highContrast={highContrast} />}>
+              <VisitorQrPassTab
+                language={language}
+                highContrast={highContrast}
+                selectedRouteId={activeRouteId}
+                onSelectRoute={(routeId) => setShared((prev) => ({ ...prev, activeRouteId: routeId }))}
+                issuedPasses={issuedPasses}
+                onIssuePass={(pass) =>
+                  setShared((prev) => ({ ...prev, issuedPasses: [pass, ...prev.issuedPasses] }))
+                }
+                onSpeak={(text) => speakIfEnabled(text, true)}
+                routes={routeData.routes}
+              />
+            </Suspense>
           )}
           </div>
         ) : (
-          <DriverView
+          <Suspense fallback={<TabSkeleton highContrast={highContrast} />}>
+            <DriverView
             language={language}
             highContrast={highContrast}
             activeRouteId={activeRouteId}
@@ -580,20 +661,45 @@ export default function App() {
             onAcknowledgeOkuAlert={handleAcknowledgeOkuAlert}
             waitingBayMarker={waitingBayByRoute[activeRouteId]}
             stopRequestedMarker={stopRequestedByRoute[activeRouteId]}
+            routes={routeData.routes}
           />
+          </Suspense>
         )}
       </main>
 
-      <ArrivalAlarmOverlay
+      <Suspense fallback={null}>
+        <ArrivalAlarmOverlay
         alarm={alarm}
         language={language}
         highContrast={highContrast}
         deafVisualAlert={deafVisualAlert}
+        routes={routeData.routes}
         onDismiss={() => {
           setAlarm((prev) => ({ ...prev, active: false }));
           stopSpeaking();
         }}
         onSpeakAlarm={() => speakText(TRANSLATIONS[language].alarmSubtext, language)}
+      />
+      </Suspense>
+    </div>
+  );
+}
+
+/** Minimal skeleton shown while lazy secondary views stream in. */
+function TabSkeleton({ highContrast }: { highContrast: boolean }) {
+  return (
+    <div
+      data-testid="tab-skeleton"
+      role="status"
+      aria-label="Loading"
+      className={`rounded-2xl border p-8 flex items-center justify-center min-h-[200px] ${
+        highContrast ? 'bg-black border-[#FFE033]/40' : 'bg-white border-[#E9ECEF] shadow-sm'
+      }`}
+    >
+      <div
+        className={`w-10 h-10 rounded-full border-4 tab-loading-spin ${
+          highContrast ? 'border-[#FFE033] border-t-black' : 'border-[#E9ECEF] border-t-[#3B5BDB]'
+        }`}
       />
     </div>
   );
