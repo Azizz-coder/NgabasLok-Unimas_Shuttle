@@ -69,6 +69,10 @@ export default function App() {
 
   // Offline-First Route Cache: routes, stops, and fallback schedule info stay
   // readable from localStorage even on weak or dropped mobile data.
+  // offlineMode is only true when the browser is actually offline
+  // (navigator.onLine === false) or a live network fetch genuinely failed.
+  // A 404 from a missing /api/shuttle-routes falls back to the bundled
+  // shuttleData quietly and never looks offline.
   const [routeData, setRouteData] = useState(() => readRouteCache());
   const [offlineMode, setOfflineMode] = useState(false);
   const [dataFresh, setDataFresh] = useState(false);
@@ -83,15 +87,12 @@ export default function App() {
         setDataFresh(true);
         return;
       }
-      // endpoint-missing: the /api/shuttle-routes route is not deployed (e.g.
-      // static hosting). The bundled/local data is authoritative and normal
-      // Wi-Fi should never be flagged as offline. Only a genuine offline
-      // event flips the banner.
+      // endpoint-missing: server responded (e.g. 404) — endpoint not deployed.
+      // Bundled/local shuttleData stays authoritative; a normal connection
+      // must never display offline mode. offline: navigator.onLine === false
+      // or a genuinely failed live fetch.
       setDataFresh(false);
-      setOfflineMode(
-        result.status === 'offline' ||
-          (typeof navigator !== 'undefined' && !navigator.onLine),
-      );
+      setOfflineMode(result.status === 'offline');
     });
     const onOnline = () => setOfflineMode(false);
     const onOffline = () => setOfflineMode(true);
@@ -496,10 +497,10 @@ export default function App() {
           <span className="min-w-0 leading-snug">
             <strong className="font-extrabold">
               {offlineMode
-                ? t.offlineLiveTitle
+                ? t.offlineCachedTitle
                 : dataFresh
                   ? t.liveDataTitle
-                  : t.offlineCachedTitle}
+                  : t.cachedDataTitle}
             </strong>
             <span className="hidden sm:inline">
               {' '}
@@ -508,7 +509,7 @@ export default function App() {
                 ? t.offlineLiveSubtitle
                 : dataFresh
                   ? t.liveDataSubtitle
-                  : t.offlineCachedSubtitle}
+                  : t.cachedDataSubtitle}
             </span>
           </span>
         </section>

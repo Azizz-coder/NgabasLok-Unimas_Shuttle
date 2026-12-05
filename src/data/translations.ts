@@ -152,6 +152,8 @@ export interface CopyBundle {
   offlineLiveSubtitle: string;
   liveDataTitle: string;
   liveDataSubtitle: string;
+  cachedDataTitle: string;
+  cachedDataSubtitle: string;
 }
 
 export const TRANSLATIONS: Record<Language, CopyBundle> = {
@@ -302,6 +304,8 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     offlineLiveSubtitle: 'Network unavailable — showing last saved route info',
     liveDataTitle: 'Live · Up to date',
     liveDataSubtitle: 'Routes, stops, and schedules synced from the shuttle server',
+    cachedDataTitle: 'Saved routes',
+    cachedDataSubtitle: 'Serving the built-in UNIMAS route data on this device',
   },
   BM: {
     appTitle: 'Ngabas Lok • Bas Pintar',
@@ -450,6 +454,8 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     offlineLiveSubtitle: 'Rangkaian tidak tersedia — memaparkan maklumat laluan tersimpan terakhir',
     liveDataTitle: 'Langsung · Terkini',
     liveDataSubtitle: 'Laluan, hentian, dan jadual disegerak dari pelayan bas',
+    cachedDataTitle: 'Laluan tersimpan',
+    cachedDataSubtitle: 'Memaparkan data laluan UNIMAS terbina dalam peranti ini',
   },
   Sarawak: {
     appTitle: 'Ngabas Lok • Bas Kampus',
@@ -598,6 +604,8 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     offlineLiveSubtitle: 'Network dak ada — papar info laluan terakhir ke simpan',
     liveDataTitle: 'Langsung · Terkini',
     liveDataSubtitle: 'Laluan, hentian, ngan jadual sync ari server bas',
+    cachedDataTitle: 'Laluan ke simpan',
+    cachedDataSubtitle: 'Papar data laluan UNIMAS terbina dalam dek peranti tok',
   },
   AR: {
     appTitle: 'نغاباس لوك • حافلة الحرم الذكية',
@@ -745,6 +753,8 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     offlineLiveSubtitle: 'الشبكة غير متاحة — يتم عرض آخر معلومات المسار المحفوظة',
     liveDataTitle: 'مباشر · محدث',
     liveDataSubtitle: 'يتم مزامنة المسارات والمحطات والجداول من خادم الحافلات',
+    cachedDataTitle: 'المسارات المحفوظة',
+    cachedDataSubtitle: 'عرض بيانات مسارات UNIMAS المدمجة على هذا الجهاز',
   },
   ZH: {
     appTitle: 'Ngabas Lok • 智能校巴',
@@ -891,5 +901,7 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     offlineLiveSubtitle: '网络不可用——正显示最近保存的路线信息',
     liveDataTitle: '实时 · 数据最新',
     liveDataSubtitle: '路线、站点与班次表已与校巴服务器同步',
+    cachedDataTitle: '已保存路线',
+    cachedDataSubtitle: '显示本设备内置的 UNIMAS 路线数据',
   },
 };
