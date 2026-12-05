@@ -71,17 +71,27 @@ export default function App() {
   // readable from localStorage even on weak or dropped mobile data.
   const [routeData, setRouteData] = useState(() => readRouteCache());
   const [offlineMode, setOfflineMode] = useState(false);
+  const [dataFresh, setDataFresh] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    refreshRouteCache().then((fresh) => {
+    refreshRouteCache().then((result) => {
       if (cancelled) return;
-      if (fresh) {
-        setRouteData(fresh);
+      if (result.status === 'fresh' && result.data) {
+        setRouteData(result.data);
         setOfflineMode(false);
-      } else if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        setOfflineMode(true);
+        setDataFresh(true);
+        return;
       }
+      // endpoint-missing: the /api/shuttle-routes route is not deployed (e.g.
+      // static hosting). The bundled/local data is authoritative and normal
+      // Wi-Fi should never be flagged as offline. Only a genuine offline
+      // event flips the banner.
+      setDataFresh(false);
+      setOfflineMode(
+        result.status === 'offline' ||
+          (typeof navigator !== 'undefined' && !navigator.onLine),
+      );
     });
     const onOnline = () => setOfflineMode(false);
     const onOffline = () => setOfflineMode(true);
@@ -466,9 +476,13 @@ export default function App() {
               ? highContrast
                 ? 'bg-[#121212] border-[#FFE033] text-[#FFE033]'
                 : 'bg-[#FFF9DB] border-[#F4C430] text-[#5C3C00]'
-              : highContrast
-                ? 'bg-black border-[#FFE033]/40 text-[#FFE033]'
-                : 'bg-white border-[#E9ECEF] text-[#495057] shadow-xs'
+              : dataFresh
+                ? highContrast
+                  ? 'bg-black border-[#FFE033]/40 text-[#FFE033]'
+                  : 'bg-[#EBFBEE] border-[#74B816] text-[#2B8A3E]'
+                : highContrast
+                  ? 'bg-black border-[#FFE033]/40 text-[#FFE033]'
+                  : 'bg-white border-[#E9ECEF] text-[#495057] shadow-xs'
           }`}
         >
           {offlineMode ? (
@@ -481,11 +495,20 @@ export default function App() {
           )}
           <span className="min-w-0 leading-snug">
             <strong className="font-extrabold">
-              {offlineMode ? t.offlineLiveTitle : t.offlineCachedTitle}
+              {offlineMode
+                ? t.offlineLiveTitle
+                : dataFresh
+                  ? t.liveDataTitle
+                  : t.offlineCachedTitle}
             </strong>
             <span className="hidden sm:inline">
               {' '}
-              — {offlineMode ? t.offlineLiveSubtitle : t.offlineCachedSubtitle}
+              —{' '}
+              {offlineMode
+                ? t.offlineLiveSubtitle
+                : dataFresh
+                  ? t.liveDataSubtitle
+                  : t.offlineCachedSubtitle}
             </span>
           </span>
         </section>

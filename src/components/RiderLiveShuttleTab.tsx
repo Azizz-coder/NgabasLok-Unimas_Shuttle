@@ -132,7 +132,7 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
   const [aiQuestion, setAiQuestion] = useState('');
   const [aiReply, setAiReply] = useState<string>('');
   const [aiLoading, setAiLoading] = useState(false);
-  const [aiModel, setAiModel] = useState<'flash' | 'heavy' | 'fallback' | null>(null);
+  const [aiModel, setAiModel] = useState<'flash' | 'heavy' | 'fallback' | 'weak' | null>(null);
 
   // Client-side budget so slow mobile data degrades to a warm local reply
   // instead of leaving the helper strip stuck on "...".
@@ -170,11 +170,17 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
       nextDeparture,
     };
 
-    // Timeout or network failure falls back to the local smart reply with a
-    // warm lead-in, so the rider always gets an answer within seconds.
-    const respondWithFallback = () => {
-      setAiModel('fallback');
-      setAiReply(`${t.aiOfflineReply}\n\n${buildSmartFallbackReply(clean, context, language)}`);
+    // Timeout, offline device, or server failure falls back to the local
+    // smart reply. Only a true timeout or offline device shows the weak-
+    // signal badge; other errors answer quietly so normal Wi-Fi never looks
+    // like offline mode.
+    const respondWithFallback = (weakSignal: boolean) => {
+      setAiModel(weakSignal ? 'weak' : 'fallback');
+      setAiReply(
+        weakSignal
+          ? `${t.aiOfflineReply}\n\n${buildSmartFallbackReply(clean, context, language)}`
+          : buildSmartFallbackReply(clean, context, language),
+      );
     };
 
     const controller = new AbortController();
@@ -200,10 +206,13 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
         setAiReply(data.answer);
         onSpeakStatus(data.answer);
       } else {
-        respondWithFallback();
+        respondWithFallback(false);
       }
-    } catch {
-      respondWithFallback();
+    } catch (err) {
+      const timedOut = err instanceof Error && err.name === 'AbortError';
+      const deviceOffline =
+        typeof navigator !== 'undefined' && !navigator.onLine;
+      respondWithFallback(timedOut || deviceOffline);
     } finally {
       clearTimeout(timer);
       setAiLoading(false);
@@ -1032,7 +1041,7 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
                             {aiModel === 'heavy' ? t.aiModelBadgeHeavy : t.aiModelBadgeFlash}
                           </span>
                         )}
-                        {aiModel === 'fallback' && (
+                        {aiModel === 'weak' && (
                           <span
                             data-testid="ai-offline-badge"
                             className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-extrabold ${
@@ -1044,7 +1053,7 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
                             ⚠ {t.aiOfflineReply.split('—')[0]?.trim()}
                           </span>
                         )}
-                        {aiModel === 'fallback' ? (
+                        {aiModel === 'weak' ? (
                           <p className="whitespace-pre-line">{aiReply}</p>
                         ) : (
                           <p>{aiReply}</p>

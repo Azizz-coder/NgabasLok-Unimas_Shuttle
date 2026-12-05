@@ -74,20 +74,39 @@ export function writeRouteCache(payload: RouteCachePayload): boolean {
 }
 
 /**
- * Attempts a network refresh of route data. Never throws: on failure the
- * caller keeps the cached copy and can flag offline mode.
+ * Attempts a network refresh of route data. Never throws. The result tells
+ * the caller which state to display:
+ * - 'fresh': the server responded with new data.
+ * - 'endpoint-missing': the API route is unavailable (e.g. static hosting
+ *   without server.ts). The bundle/local cache stays authoritative and the
+ *   app must NOT be marked offline — Wi-Fi may be perfectly fine.
+ * - 'offline': the device itself has no network connection.
  */
-export async function refreshRouteCache(): Promise<RouteCachePayload | null> {
-  if (typeof window === 'undefined' || !window.navigator.onLine) return null;
+export type RouteRefreshResult = {
+  status: 'fresh' | 'endpoint-missing' | 'offline';
+  data: RouteCachePayload | null;
+};
+
+export async function refreshRouteCache(): Promise<RouteRefreshResult> {
+  if (typeof window === 'undefined' || !window.navigator.onLine) {
+    return { status: 'offline', data: null };
+  }
   try {
     const res = await fetch(ROUTE_CACHE_ENDPOINT, { headers: { Accept: 'application/json' } });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      // 404/501 etc. means the route API is not deployed here, not that the
+      // user is offline. Fall back silently to the bundled data.
+      return { status: 'endpoint-missing', data: null };
+    }
     const data = (await res.json()) as Partial<RouteCachePayload>;
     const next = loadCachedRoutes(JSON.stringify(data));
-    if (!next) return null;
+    if (!next) return { status: 'endpoint-missing', data: null };
     writeRouteCache({ ...next, cachedAt: Date.now() });
-    return { ...next, cachedAt: Date.now() };
+    return { status: 'fresh', data: { ...next, cachedAt: Date.now() } };
   } catch {
-    return null;
+    // A network-level failure while navigator.onLine claims we're connected
+    // (weak signal, captive portal) is still not proof of offline mode —
+    // treat it as a missing endpoint so we never show a false offline banner.
+    return { status: 'endpoint-missing', data: null };
   }
 }

@@ -150,6 +150,8 @@ export interface CopyBundle {
   offlineCachedSubtitle: string;
   offlineLiveTitle: string;
   offlineLiveSubtitle: string;
+  liveDataTitle: string;
+  liveDataSubtitle: string;
 }
 
 export const TRANSLATIONS: Record<Language, CopyBundle> = {
@@ -298,6 +300,8 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     offlineCachedSubtitle: 'Route loops, stops, and schedules loaded from your device',
     offlineLiveTitle: 'Cached · Serving latest saved data',
     offlineLiveSubtitle: 'Network unavailable — showing last saved route info',
+    liveDataTitle: 'Live · Up to date',
+    liveDataSubtitle: 'Routes, stops, and schedules synced from the shuttle server',
   },
   BM: {
     appTitle: 'Ngabas Lok • Bas Pintar',
@@ -444,6 +448,8 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     offlineCachedSubtitle: 'Laluan, hentian, dan jadual dimuatkan dari peranti anda',
     offlineLiveTitle: 'Cache · Paparan data tersimpan terkini',
     offlineLiveSubtitle: 'Rangkaian tidak tersedia — memaparkan maklumat laluan tersimpan terakhir',
+    liveDataTitle: 'Langsung · Terkini',
+    liveDataSubtitle: 'Laluan, hentian, dan jadual disegerak dari pelayan bas',
   },
   Sarawak: {
     appTitle: 'Ngabas Lok • Bas Kampus',
@@ -590,6 +596,8 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     offlineCachedSubtitle: 'Laluan, hentian, ngan jadual muat ari peranti kitak',
     offlineLiveTitle: 'Cache · Papar data simpan tok',
     offlineLiveSubtitle: 'Network dak ada — papar info laluan terakhir ke simpan',
+    liveDataTitle: 'Langsung · Terkini',
+    liveDataSubtitle: 'Laluan, hentian, ngan jadual sync ari server bas',
   },
   AR: {
     appTitle: 'نغاباس لوك • حافلة الحرم الذكية',
@@ -735,6 +743,8 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     offlineCachedSubtitle: 'المسارات والمحطات والجداول محمّلة من جهازك',
     offlineLiveTitle: 'مخزّن · عرض آخر البيانات المحفوظة',
     offlineLiveSubtitle: 'الشبكة غير متاحة — يتم عرض آخر معلومات المسار المحفوظة',
+    liveDataTitle: 'مباشر · محدث',
+    liveDataSubtitle: 'يتم مزامنة المسارات والمحطات والجداول من خادم الحافلات',
   },
   ZH: {
     appTitle: 'Ngabas Lok • 智能校巴',
@@ -879,5 +889,7 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     offlineCachedSubtitle: '路线环线、站点与班次表已从本地设备加载',
     offlineLiveTitle: '已缓存 · 显示最近保存数据',
     offlineLiveSubtitle: '网络不可用——正显示最近保存的路线信息',
+    liveDataTitle: '实时 · 数据最新',
+    liveDataSubtitle: '路线、站点与班次表已与校巴服务器同步',
   },
 };
