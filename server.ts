@@ -2,7 +2,11 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
-import { GoogleGenAI, ThinkingLevel } from '@google/genai';
+
+// Upstream request budget. The client also applies its own AbortController
+// timeout so slow mobile data degrades to the local fallback reply instead
+// of freezing the UI.
+const AI_REQUEST_TIMEOUT_MS = 9_000;
 
 dotenv.config();
 
@@ -29,6 +33,90 @@ async function startServer(): Promise<void> {
     }
   });
 
+  // ILMU GLM 5.3 routing: flash for quick chat/ETA/stop answers, heavy for
+  // deeper multi-step routing or accessibility planning.
+  const MODEL_FLASH = process.env.ILMU_MODEL_FLASH ?? 'ilmu-glm-5.3-flash';
+  const MODEL_HEAVY = process.env.ILMU_MODEL_HEAVY ?? 'ilmu-glm-5.3-heavy';
+  const ILMU_BASE_URL = process.env.ILMU_BASE_URL;
+  const ILMU_API_KEY = process.env.ILMU_API_KEY;
+
+  // Simple keyword signals that a rider needs deep planning rather than a
+  // quick ETA/stop answer. Keeps default traffic on the fast model.
+  const DEEP_INTENT_PATTERNS = [
+    /\b(oku|accessib|wheelchair|ramp|blind|deaf|priority seat)\b/i,
+    /\b(female|muslimah|women[' ]?s? seat|safe seating)\b/i,
+    /\b(plan|multi|transfer|two buses|which route|best route|step[- ]by[- ]step)\b/i,
+  ];
+
+  const isDeepIntent = (question: string): boolean =>
+    DEEP_INTENT_PATTERNS.some((pattern) => pattern.test(question));
+
+  const buildSystemInstruction = (language: string): string => {
+    const langInstruction =
+      language === 'Sarawak'
+        ? 'Reply in natural, conversational Bahasa Sarawak (Sarawak Malay) — warm and local, never stiff.'
+        : language === 'BM'
+          ? 'Reply in natural, warm, conversational Bahasa Melayu.'
+          : language === 'AR'
+            ? 'Reply in clear Modern Standard Arabic with a friendly, warm tone.'
+            : language === 'ZH'
+              ? 'Reply in clear, warm Simplified Chinese.'
+              : 'Reply in clear, friendly, conversational English.';
+
+    return `You are Ngabas Lok, the warm human-like shuttle assistant for UNIMAS (Universiti Malaysia Sarawak, Kota Samarahan).
+
+TONE — the most important rule: sound like a friendly local helper, never a scripted bot. Vary your phrasing, rhythm, and openings every single reply; never reuse a fixed template or echo the rider's words back mechanically. Keep replies short and human (1–3 sentences) for quick questions, and up to 5 short steps for genuine multi-step planning.
+
+LANGUAGE: ${langInstruction} If a rider writes in a mix, mirror their dominant language. For Iban, Bidayuh, or Melanau riders you may open with a respectful basic greeting (e.g. "Selamat datai" / "Tabi basar" / "Selamat gg") but then continue in English or Bahasa Melayu — never pretend full fluency in those languages.
+
+DOMAIN: UNIMAS campus shuttle loops, stops, bays, ETAs, timetables, walking-to-stop guidance, crowd levels, and rain delays. Support OKU/accessibility needs (ramp, priority seats, visual/deaf alerts) with practical boarding guidance. Be considerate of female and Muslimah riders' seating comfort when asked. Use ONLY the live context provided — never invent stops, times, or routes outside it.
+
+SAFETY: This is a transit assistant only. If a question is unrelated to the shuttle/campus commute, gently steer back to shuttle help in one short sentence.`;
+  };
+
+  const callIlmuModel = async (
+    model: string,
+    systemInstruction: string,
+    userContent: string,
+  ): Promise<string> => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), AI_REQUEST_TIMEOUT_MS);
+    try {
+      const res = await fetch(`${ILMU_BASE_URL}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${ILMU_API_KEY}`,
+        },
+        body: JSON.stringify({
+          model,
+          messages: [
+            { role: 'system', content: systemInstruction },
+            { role: 'user', content: userContent },
+          ],
+          temperature: 0.8,
+          max_tokens: 400,
+        }),
+        signal: controller.signal,
+      });
+
+      if (!res.ok) {
+        throw new Error(`ILMU API responded with HTTP ${res.status}`);
+      }
+
+      const data = (await res.json()) as {
+        choices?: { message?: { content?: string } }[];
+      };
+      const answer = data.choices?.[0]?.message?.content?.trim();
+      if (!answer) {
+        throw new Error('ILMU API returned an empty completion.');
+      }
+      return answer;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
   app.post('/api/shuttle-ai', async (req, res) => {
     const body = req.body as {
       question?: unknown;
@@ -44,58 +132,30 @@ async function startServer(): Promise<void> {
       return;
     }
 
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
+    // ILMU_API_KEY must only ever live in server-side environment variables —
+    // it is never bundled into the client or exposed via VITE_* variables.
+    if (!ILMU_API_KEY || !ILMU_BASE_URL) {
       res.status(503).json({
-        error: 'GEMINI_API_KEY is not configured in Secrets.',
+        error: 'ILMU_API_KEY and ILMU_BASE_URL must be configured in server secrets.',
         code: 'NO_API_KEY',
       });
       return;
     }
 
     try {
-      const ai = new GoogleGenAI({
-        apiKey,
-        httpOptions: {
-          headers: {
-            'User-Agent': 'aistudio-build',
-          },
-        },
-      });
-
       const contextJson = JSON.stringify(body?.context ?? {});
-      const langInstruction =
-        language === 'Sarawak'
-          ? 'Reply in natural Sarawak Malay dialect (Bahasa Sarawak).'
-          : language === 'BM'
-            ? 'Reply in natural Bahasa Melayu.'
-            : language === 'AR'
-              ? 'Reply in clear Modern Standard Arabic.'
-              : language === 'ZH'
-                ? 'Reply in clear Simplified Chinese.'
-                : 'Reply in clear, friendly English.';
+      const userContent = `Live UNIMAS Shuttle Context: ${contextJson}\n\nRider Question: ${question}`;
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
-        contents: `Live UNIMAS Shuttle Context: ${contextJson}\n\nRider Question: ${question}`,
-        config: {
-          systemInstruction: `You are Ngabas Lok, the UNIMAS campus smart shuttle assistant at Universiti Malaysia Sarawak (Kota Samarahan). ${langInstruction} Answer in 1 to 2 concise, practical sentences using the provided live route, stop, crowd, weather, and next departure data. Never invent fake stops or times outside the provided context.`,
-          thinkingConfig: {
-            thinkingLevel: ThinkingLevel.LOW,
-          },
-        },
-      });
-
-      const answer = response.text?.trim();
-      if (!answer) {
-        res.status(502).json({ error: 'Empty response from shuttle assistant.' });
-        return;
-      }
-
-      res.json({ answer });
+      const model = isDeepIntent(question) ? MODEL_HEAVY : MODEL_FLASH;
+      const answer = await callIlmuModel(model, buildSystemInstruction(language), userContent);
+      res.json({ answer, model });
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Upstream Gemini request failed.';
-      res.status(502).json({ error: message });
+      const message = err instanceof Error ? err.message : 'Upstream ILMU request failed.';
+      const timedOut = err instanceof Error && err.name === 'AbortError';
+      res.status(timedOut ? 504 : 502).json({
+        error: timedOut ? 'The shuttle assistant took too long to answer.' : message,
+        code: timedOut ? 'TIMEOUT' : 'UPSTREAM_ERROR',
+      });
     }
   });
 

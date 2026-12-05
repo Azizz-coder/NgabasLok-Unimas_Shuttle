@@ -61,6 +61,39 @@ export interface CopyBundle {
   aiChipBoard: string;
   aiChipTranslate: string;
   aiChipNextBus: string;
+  aiChipDeepPlan: string;
+  aiDeepPlanQuestion: string;
+  aiOfflineReply: string;
+  aiModelBadgeFlash: string;
+  aiModelBadgeHeavy: string;
+  feedbackLauncher: string;
+  feedbackTitle: string;
+  feedbackClose: string;
+  feedbackRatingLabel: string;
+  feedbackTagsLabel: string;
+  feedbackTag_eta_accurate: string;
+  feedbackTag_eta_wrong: string;
+  feedbackTag_bus_full: string;
+  feedbackTag_bus_late: string;
+  feedbackTag_helpful_oku: string;
+  feedbackTag_need_ramp: string;
+  feedbackTag_clean_comfort: string;
+  feedbackTag_ai_helpful: string;
+  feedbackTag_ai_confusing: string;
+  feedbackAttachRouteLabel: string;
+  feedbackNoteLabel: string;
+  feedbackNotePlaceholder: string;
+  feedbackPrivacyNote: string;
+  feedbackSubmit: string;
+  feedbackSavedMsg: string;
+  feedbackSummaryTitle: string;
+  feedbackTotalLabel: string;
+  feedbackAvgLabel: string;
+  feedbackLocalOnlyNote: string;
+  feedbackExportCsv: string;
+  feedbackExportJson: string;
+  feedbackAnother: string;
+  feedbackClear: string;
   passTitle: string;
   passSubtitle: string;
   promoLabel: string;
@@ -173,6 +206,42 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     aiChipBoard: 'Should I board now?',
     aiChipTranslate: 'Translate alert',
     aiChipNextBus: 'Next bus to my bay?',
+    aiChipDeepPlan: 'Plan full trip',
+    aiDeepPlanQuestion:
+      'Please plan the best step-by-step route for an OKU rider needing the ramp and priority seating.',
+    aiOfflineReply:
+      'Signal seems weak right now — here is the latest saved shuttle info instead. If you are heading out soon, tap the spoken update banner for the freshest ETA.',
+    aiModelBadgeFlash: 'Fast reply',
+    aiModelBadgeHeavy: 'Deep planning',
+    feedbackLauncher: 'Feedback',
+    feedbackTitle: 'Quick Shuttle Feedback',
+    feedbackClose: 'Close feedback',
+    feedbackRatingLabel: 'How was your shuttle experience?',
+    feedbackTagsLabel: 'What happened? (optional, pick up to 5)',
+    feedbackTag_eta_accurate: 'ETA accurate',
+    feedbackTag_eta_wrong: 'ETA was wrong',
+    feedbackTag_bus_full: 'Bus was full',
+    feedbackTag_bus_late: 'Bus arrived late',
+    feedbackTag_helpful_oku: 'OKU help worked well',
+    feedbackTag_need_ramp: 'Needed ramp / priority seat',
+    feedbackTag_clean_comfort: 'Clean & comfortable',
+    feedbackTag_ai_helpful: 'AI helper useful',
+    feedbackTag_ai_confusing: 'AI helper confusing',
+    feedbackAttachRouteLabel: 'Attach current route & stop',
+    feedbackNoteLabel: 'Short note (optional)',
+    feedbackNotePlaceholder: 'Anything the team should know? Keep it anonymous.',
+    feedbackPrivacyNote:
+      'No personal data collected — please do not include IDs, emails, or phone numbers.',
+    feedbackSubmit: 'Submit Feedback',
+    feedbackSavedMsg: 'Thank you! Your feedback was saved on this device.',
+    feedbackSummaryTitle: 'Feedback collected',
+    feedbackTotalLabel: 'Total responses',
+    feedbackAvgLabel: 'Average rating',
+    feedbackLocalOnlyNote: 'Stored locally on this device only — nothing is uploaded.',
+    feedbackExportCsv: 'Export CSV',
+    feedbackExportJson: 'Export JSON',
+    feedbackAnother: 'Give another rating',
+    feedbackClear: 'Clear all feedback',
     passTitle: 'Instant Visitor QR Web Pass',
     passSubtitle: 'Zero app download required for guests, DevFest & Convocation visitors.',
     promoLabel: 'Event / Guest Promo Code',
@@ -283,6 +352,42 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     aiChipBoard: 'Perlu naik sekarang?',
     aiChipTranslate: 'Terjemah amaran',
     aiChipNextBus: 'Bas ke hentian saya?',
+    aiChipDeepPlan: 'Rancang perjalanan penuh',
+    aiDeepPlanQuestion:
+      'Sila rancang laluan terbaik langkah demi langkah untuk penumpang OKU yang memerlukan tanjakan dan kerusi prioriti.',
+    aiOfflineReply:
+      'Isyarat nampak perlahan ketika ini — ini maklumat bas tersimpan terkini. Jika anda keluar sebentar lagi, ketik sepanduk bacaan suara untuk ETA terbaharu.',
+    aiModelBadgeFlash: 'Balasan pantas',
+    aiModelBadgeHeavy: 'Perancangan mendalam',
+    feedbackLauncher: 'Maklum Balas',
+    feedbackTitle: 'Maklum Balas Bas Pantas',
+    feedbackClose: 'Tutup maklum balas',
+    feedbackRatingLabel: 'Bagaimana pengalaman bas anda?',
+    feedbackTagsLabel: 'Apa yang berlaku? (pilihan, maksimum 5)',
+    feedbackTag_eta_accurate: 'ETA tepat',
+    feedbackTag_eta_wrong: 'ETA tidak tepat',
+    feedbackTag_bus_full: 'Bas penuh',
+    feedbackTag_bus_late: 'Bas lewat',
+    feedbackTag_helpful_oku: 'Bantuan OKU berkesan',
+    feedbackTag_need_ramp: 'Perlu tanjakan / kerusi prioriti',
+    feedbackTag_clean_comfort: 'Bersih & selesa',
+    feedbackTag_ai_helpful: 'Pembantu AI membantu',
+    feedbackTag_ai_confusing: 'Pembantu AI mengelirukan',
+    feedbackAttachRouteLabel: 'Lampirkan laluan & hentian semasa',
+    feedbackNoteLabel: 'Nota ringkas (pilihan)',
+    feedbackNotePlaceholder: 'Ada apa-apa pasukan perlu tahu? Kekal tanpa nama.',
+    feedbackPrivacyNote:
+      'Tiada data peribadi dikutip — jangan masukkan ID, e-mel, atau nombor telefon.',
+    feedbackSubmit: 'Hantar Maklum Balas',
+    feedbackSavedMsg: 'Terima kasih! Maklum balas anda disimpan di peranti ini.',
+    feedbackSummaryTitle: 'Maklum balas dikutip',
+    feedbackTotalLabel: 'Jumlah respons',
+    feedbackAvgLabel: 'Purata penilaian',
+    feedbackLocalOnlyNote: 'Disimpan di peranti ini sahaja — tiada muat naik.',
+    feedbackExportCsv: 'Eksport CSV',
+    feedbackExportJson: 'Eksport JSON',
+    feedbackAnother: 'Berikan penilaian lagi',
+    feedbackClear: 'Padam semua maklum balas',
     passTitle: 'Pas Web QR Pelawat Segera',
     passSubtitle: 'Tiada muat turun aplikasi diperlukan untuk tetamu & pelawat acara.',
     promoLabel: 'Kod Promo Acara / Tetamu',
@@ -393,6 +498,42 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     aiChipBoard: 'Patut naik kinek?',
     aiChipTranslate: 'Alih bahasa amaran',
     aiChipNextBus: 'Bila bas sampai sitok?',
+    aiChipDeepPlan: 'Rancang perjalanan penuh',
+    aiDeepPlanQuestion:
+      'Tolong rancang jalan terbaik satu-satu untuk penumpang OKU ke perlu ramp ngan kerusi khas.',
+    aiOfflineReply:
+      'Network agak lambat kinek tok — nie info bas terakhir ke simpan. Kalau kamek mau keluar kejap lagi, tekan banner suara untuk ETA paling baharu.',
+    aiModelBadgeFlash: 'Jawab cepat',
+    aiModelBadgeHeavy: 'Rancang detail',
+    feedbackLauncher: 'Komen Bas',
+    feedbackTitle: 'Komen Bas Ringkas',
+    feedbackClose: 'Tutup komen',
+    feedbackRatingLabel: 'Macam mana rasa bas kinek?',
+    feedbackTagsLabel: 'Apa jadi? (pilihan, maksimum 5)',
+    feedbackTag_eta_accurate: 'ETA tepat',
+    feedbackTag_eta_wrong: 'ETA salah',
+    feedbackTag_bus_full: 'Bas penuh',
+    feedbackTag_bus_late: 'Bas lambat',
+    feedbackTag_helpful_oku: 'Bantuan OKU bagus',
+    feedbackTag_need_ramp: 'Perlu ramp / kerusi khas',
+    feedbackTag_clean_comfort: 'Bersih & selesa',
+    feedbackTag_ai_helpful: 'AI membantu',
+    feedbackTag_ai_confusing: 'AI memeningkan',
+    feedbackAttachRouteLabel: 'Sertakan laluan & hentian kinek',
+    feedbackNoteLabel: 'Nota sikikit (pilihan)',
+    feedbackNotePlaceholder: 'Ada apa-apa pasukan perlu tau? Sik payah kasih nama.',
+    feedbackPrivacyNote:
+      'Sik kutip data peribadi — jangan masuk ID, email, tau nombor telefon.',
+    feedbackSubmit: 'Hantar Komen',
+    feedbackSavedMsg: 'Terima kasih banyak! Komen kitak dah simpan dek peranti tok.',
+    feedbackSummaryTitle: 'Komen dah terkumpul',
+    feedbackTotalLabel: 'Jumlah jawapan',
+    feedbackAvgLabel: 'Purata penilaian',
+    feedbackLocalOnlyNote: 'Simpan dek peranti tok jak — sik dak upload.',
+    feedbackExportCsv: 'Ambil CSV',
+    feedbackExportJson: 'Ambil JSON',
+    feedbackAnother: 'Kasi penilaian lagi',
+    feedbackClear: 'Padam semua komen',
     passTitle: 'Pas QR Pelawat Ekspres',
     passSubtitle: 'Sik perlu download app untuk tetamu & pelawat konvo atau DevFest.',
     promoLabel: 'Kod Promo Tetamu',
@@ -503,6 +644,41 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     aiChipBoard: 'هل أركب الآن؟',
     aiChipTranslate: 'ترجم التنبيه',
     aiChipNextBus: 'الحافلة التالية لموقعي؟',
+    aiChipDeepPlan: 'خطط رحلة كاملة',
+    aiDeepPlanQuestion:
+      'خطط أفضل مسار خطوة بخطوة لراكب من ذوي الهمم يحتاج منحدراً ومقعداً ذا أولوية.',
+    aiOfflineReply:
+      'يبدو أن الإشارة ضعيفة الآن — هذه آخر معلومات محفوظة عن الحافلة. إن كنت ستخرج قريباً، اضغط على شريط التحديث الصوتي لأحدث وقت وصول.',
+    aiModelBadgeFlash: 'رد سريع',
+    aiModelBadgeHeavy: 'تخطيط معمق',
+    feedbackLauncher: 'ملاحظاتك',
+    feedbackTitle: 'ملاحظات سريعة عن الحافلة',
+    feedbackClose: 'إغلاق الملاحظات',
+    feedbackRatingLabel: 'كيف كانت تجربتك مع الحافلة؟',
+    feedbackTagsLabel: 'ماذا حدث؟ (اختياري، حتى 5)',
+    feedbackTag_eta_accurate: 'الوقت المتوقع دقيق',
+    feedbackTag_eta_wrong: 'الوقت المتوقع خاطئ',
+    feedbackTag_bus_full: 'الحافلة ممتلئة',
+    feedbackTag_bus_late: 'وصلت الحافلة متأخرة',
+    feedbackTag_helpful_oku: 'دعم ذوي الهمم جيد',
+    feedbackTag_need_ramp: 'بحاجة لمنحدر / مقعد أولوية',
+    feedbackTag_clean_comfort: 'نظيفة ومريحة',
+    feedbackTag_ai_helpful: 'المساعد مفيد',
+    feedbackTag_ai_confusing: 'المساعد مربك',
+    feedbackAttachRouteLabel: 'إرفاق المسار والمحطة الحالية',
+    feedbackNoteLabel: 'ملاحظة قصيرة (اختياري)',
+    feedbackNotePlaceholder: 'هل هناك ما يجب أن يعرفه الفريق؟ ابقَ مجهولاً.',
+    feedbackPrivacyNote: 'لا نجمع بيانات شخصية — لا تُدخل أرقاماً أو بريداً أو هواتف.',
+    feedbackSubmit: 'إرسال الملاحظات',
+    feedbackSavedMsg: 'شكراً لك! تم حفظ ملاحظاتك على هذا الجهاز.',
+    feedbackSummaryTitle: 'الملاحظات المُجمعة',
+    feedbackTotalLabel: 'إجمالي الردود',
+    feedbackAvgLabel: 'متوسط التقييم',
+    feedbackLocalOnlyNote: 'محفوظة على هذا الجهاز فقط — لا يتم رفع أي شيء.',
+    feedbackExportCsv: 'تصدير CSV',
+    feedbackExportJson: 'تصدير JSON',
+    feedbackAnother: 'قيّم مرة أخرى',
+    feedbackClear: 'حذف جميع الملاحظات',
     passTitle: 'تصريح ويب QR فوري للزوار',
     passSubtitle: 'لا حاجة لتحميل تطبيق للضيوف وزوار الفعاليات.',
     promoLabel: 'رمز ترويجي للضيف / الفعالية',
@@ -613,6 +789,40 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     aiChipBoard: '我现在该上车吗？',
     aiChipTranslate: '翻译当前提醒',
     aiChipNextBus: '下一班到我这站？',
+    aiChipDeepPlan: '规划完整行程',
+    aiDeepPlanQuestion: '请为需要无障碍坡道和优先座位的 OKU 乘客逐步规划最佳路线。',
+    aiOfflineReply:
+      '信号似乎较弱——以下是最近保存的校巴信息。如果您即将出发，请点击顶部语音播报横幅获取最新预计到达时间。',
+    aiModelBadgeFlash: '快速应答',
+    aiModelBadgeHeavy: '深度规划',
+    feedbackLauncher: '反馈',
+    feedbackTitle: '快速校巴反馈',
+    feedbackClose: '关闭反馈',
+    feedbackRatingLabel: '您的乘车体验如何？',
+    feedbackTagsLabel: '发生了什么？（可选，最多 5 项）',
+    feedbackTag_eta_accurate: '预计时间准确',
+    feedbackTag_eta_wrong: '预计时间不准',
+    feedbackTag_bus_full: '车厢已满员',
+    feedbackTag_bus_late: '校巴晚点',
+    feedbackTag_helpful_oku: '无障碍协助到位',
+    feedbackTag_need_ramp: '需要坡道 / 优先座位',
+    feedbackTag_clean_comfort: '干净舒适',
+    feedbackTag_ai_helpful: 'AI 助手有用',
+    feedbackTag_ai_confusing: 'AI 助手难懂',
+    feedbackAttachRouteLabel: '附上当前路线与站点',
+    feedbackNoteLabel: '简短留言（可选）',
+    feedbackNotePlaceholder: '有什么需要团队知道的？请保持匿名。',
+    feedbackPrivacyNote: '不收集任何个人数据——请勿填写学号、邮箱或电话。',
+    feedbackSubmit: '提交反馈',
+    feedbackSavedMsg: '谢谢！您的反馈已保存在本设备上。',
+    feedbackSummaryTitle: '已收集的反馈',
+    feedbackTotalLabel: '总回复数',
+    feedbackAvgLabel: '平均评分',
+    feedbackLocalOnlyNote: '仅保存在本设备——不上传任何数据。',
+    feedbackExportCsv: '导出 CSV',
+    feedbackExportJson: '导出 JSON',
+    feedbackAnother: '再评一次',
+    feedbackClear: '清空全部反馈',
     passTitle: '访客即时二维码通行证',
     passSubtitle: '无需下载应用，适合校园访客、DevFest 及毕业典礼来宾。',
     promoLabel: '活动 / 访客优惠码',

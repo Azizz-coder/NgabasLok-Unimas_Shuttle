@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { CloudOff, Nfc, Volume2, Wifi } from 'lucide-react';
 import { HeaderAndOkuBar } from './components/HeaderAndOkuBar';
 import { RiderLiveShuttleTab } from './components/RiderLiveShuttleTab';
+import { FeedbackWidget } from './components/FeedbackWidget';
 import { LANGUAGE_META, TRANSLATIONS } from './data/translations';
 import type {
   AlarmState,
@@ -681,6 +682,17 @@ export default function App() {
         onSpeakAlarm={() => speakText(TRANSLATIONS[language].alarmSubtext, language)}
       />
       </Suspense>
+
+      {/* Local-only rider feedback for hackathon testing (no personal data) */}
+      <FeedbackWidget
+        language={language}
+        highContrast={highContrast}
+        activeRouteId={activeRouteId}
+        routes={routeData.routes}
+        currentStopName={
+          routeData.routes[activeRouteId].stops[busStates[activeRouteId].currentStopIndex]
+        }
+      />
     </div>
   );
 }

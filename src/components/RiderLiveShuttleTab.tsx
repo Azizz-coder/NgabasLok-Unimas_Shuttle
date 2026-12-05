@@ -132,6 +132,11 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
   const [aiQuestion, setAiQuestion] = useState('');
   const [aiReply, setAiReply] = useState<string>('');
   const [aiLoading, setAiLoading] = useState(false);
+  const [aiModel, setAiModel] = useState<'flash' | 'heavy' | 'fallback' | null>(null);
+
+  // Client-side budget so slow mobile data degrades to a warm local reply
+  // instead of leaving the helper strip stuck on "...".
+  const AI_CLIENT_TIMEOUT_MS = 8_000;
 
   const conditionText =
     bus.condition === 'ac_optimal'
@@ -165,6 +170,16 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
       nextDeparture,
     };
 
+    // Timeout or network failure falls back to the local smart reply with a
+    // warm lead-in, so the rider always gets an answer within seconds.
+    const respondWithFallback = () => {
+      setAiModel('fallback');
+      setAiReply(`${t.aiOfflineReply}\n\n${buildSmartFallbackReply(clean, context, language)}`);
+    };
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), AI_CLIENT_TIMEOUT_MS);
+
     try {
       const res = await fetch('/api/shuttle-ai', {
         method: 'POST',
@@ -174,22 +189,23 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
           language,
           context,
         }),
+        signal: controller.signal,
       });
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}`);
       }
-      const data = (await res.json()) as { answer?: string };
+      const data = (await res.json()) as { answer?: string; model?: string };
       if (data.answer) {
+        setAiModel(data.model?.includes('heavy') ? 'heavy' : 'flash');
         setAiReply(data.answer);
         onSpeakStatus(data.answer);
       } else {
-        const fallback = buildSmartFallbackReply(clean, context, language);
-        setAiReply(fallback);
+        respondWithFallback();
       }
     } catch {
-      const fallback = buildSmartFallbackReply(clean, context, language);
-      setAiReply(fallback);
+      respondWithFallback();
     } finally {
+      clearTimeout(timer);
       setAiLoading(false);
     }
   };
@@ -926,22 +942,32 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
             {aiExpanded && (
               <div className="p-4 space-y-3">
                 <div className="flex flex-wrap gap-1.5">
-                  {[t.aiChipBoard, t.aiChipTranslate, t.aiChipNextBus].map((chipText) => (
-                    <button
-                      key={chipText}
-                      type="button"
-                      disabled={aiLoading}
-                      onClick={() => askShuttleAi(chipText)}
-                      aria-label={`Ask ${t.aiTitle}: ${chipText}`}
-                      className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer transition-colors ${
-                        highContrast
-                          ? 'bg-[#121212] text-[#FFE033] border-[#FFE033]'
-                          : 'bg-[#EDF2FF] text-[#3B5BDB] border-[#BAC8FF] hover:bg-[#DBE4FF]'
-                      }`}
-                    >
-                      {chipText}
-                    </button>
-                  ))}
+                  {[t.aiChipBoard, t.aiChipTranslate, t.aiChipNextBus, t.aiChipDeepPlan].map(
+                    (chipText) => (
+                      <button
+                        key={chipText}
+                        type="button"
+                        disabled={aiLoading}
+                        onClick={() =>
+                          askShuttleAi(
+                            chipText === t.aiChipDeepPlan ? t.aiDeepPlanQuestion : chipText,
+                          )
+                        }
+                        aria-label={`Ask ${t.aiTitle}: ${chipText}`}
+                        className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer transition-colors ${
+                          chipText === t.aiChipDeepPlan
+                            ? highContrast
+                              ? 'bg-[#121212] text-[#FFE033] border-[#FFE033]'
+                              : 'bg-[#FFF9DB] text-[#5C3C00] border-[#F4C430] hover:bg-[#F4C430]/40'
+                            : highContrast
+                              ? 'bg-[#121212] text-[#FFE033] border-[#FFE033]'
+                              : 'bg-[#EDF2FF] text-[#3B5BDB] border-[#BAC8FF] hover:bg-[#DBE4FF]'
+                        }`}
+                      >
+                        {chipText}
+                      </button>
+                    ),
+                  )}
                 </div>
 
                 <form
@@ -988,7 +1014,43 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
                         : 'bg-[#F8F9FA] border-[#E9ECEF] text-[#212529]'
                     }`}
                   >
-                    {aiLoading ? '...' : aiReply}
+                    {aiLoading ? (
+                      '...'
+                    ) : (
+                      <div className="space-y-1.5">
+                        {aiModel && aiModel !== 'fallback' && (
+                          <span
+                            data-testid="ai-model-badge"
+                            className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-extrabold ${
+                              highContrast
+                                ? 'bg-black text-[#FFE033] border border-[#FFE033]'
+                                : aiModel === 'heavy'
+                                  ? 'bg-[#FFF9DB] text-[#5C3C00] border border-[#F4C430]'
+                                  : 'bg-[#EDF2FF] text-[#1C3FAA] border border-[#BAC8FF]'
+                            }`}
+                          >
+                            {aiModel === 'heavy' ? t.aiModelBadgeHeavy : t.aiModelBadgeFlash}
+                          </span>
+                        )}
+                        {aiModel === 'fallback' && (
+                          <span
+                            data-testid="ai-offline-badge"
+                            className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-extrabold ${
+                              highContrast
+                                ? 'bg-black text-[#FFE033] border border-[#FFE033]'
+                                : 'bg-[#FFF5F5] text-[#E03131] border border-[#FFA8A8]'
+                            }`}
+                          >
+                            ⚠ {t.aiOfflineReply.split('—')[0]?.trim()}
+                          </span>
+                        )}
+                        {aiModel === 'fallback' ? (
+                          <p className="whitespace-pre-line">{aiReply}</p>
+                        ) : (
+                          <p>{aiReply}</p>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
