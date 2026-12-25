@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  CAMPUS_PLACES,
+  ROUTES,
+  createInitialManifest,
+  getRouteStops,
+  getStopInfo,
+} from '../data/shuttleData';
+import {
   advanceBusStop,
   buildActiveOkuAlerts,
   buildSmartFallbackReply,
@@ -163,3 +170,41 @@ test('loadSharedShuttleState restores persisted Rider and Driver actions safely'
 
 
 
+
+test('FCSIT and FENG map to their own distinct stops, not FAB', () => {
+  const fcsit = CAMPUS_PLACES.find((p) => p.id === 'fcsit');
+  const feng = CAMPUS_PLACES.find((p) => p.id === 'feng');
+  assert.ok(fcsit && feng);
+  assert.equal(fcsit.mappedStops.route1, 'FCSIT');
+  assert.equal(fcsit.mappedStops.route2, 'FCSIT');
+  assert.equal(feng.mappedStops.route1, 'FENG');
+  assert.equal(feng.mappedStops.route2, 'FENG');
+  assert.notEqual(fcsit.mappedStops.route1, feng.mappedStops.route1);
+  assert.ok(ROUTES.route1.stops.includes('FCSIT'));
+  assert.ok(ROUTES.route1.stops.includes('FENG'));
+  assert.ok(ROUTES.route2.stops.includes('FCSIT'));
+  assert.ok(ROUTES.route2.stops.includes('FENG'));
+});
+
+test('shared stops list keeps rider and driver views in sync with the schematic', () => {
+  // getRouteStops is the one shared source for rider, driver, and schematic.
+  for (const routeId of ['route1', 'route2'] as const) {
+    const shared = getRouteStops(routeId);
+    assert.equal(shared.length, ROUTES[routeId].stops.length);
+    assert.deepEqual(shared, ROUTES[routeId].stops);
+    // Manifest keys cover exactly the shared stops — what the driver console
+    // renders per stop equals what the rider stepper and schematic render.
+    const manifestKeys = Object.keys(createInitialManifest(routeId)).sort();
+    assert.deepEqual(manifestKeys, [...shared].sort());
+  }
+});
+
+test('every stop on both routes has bay card details', () => {
+  for (const routeId of ['route1', 'route2'] as const) {
+    for (const stop of ROUTES[routeId].stops) {
+      const info = getStopInfo(stop);
+      assert.ok(info.landmark.EN.length > 0, `missing landmark for ${stop}`);
+      assert.ok(info.shelter.EN.length > 0, `missing shelter note for ${stop}`);
+    }
+  }
+});

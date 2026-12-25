@@ -1,9 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
   BellRing,
   CheckCircle2,
   CloudRain,
+  Pause,
+  Play,
+  Repeat,
   Sun,
   Users,
   ThermometerSnowflake,
@@ -81,6 +84,15 @@ export const DriverView: React.FC<DriverViewProps> = ({
   const [verifyResult, setVerifyResult] = useState<{ checked: boolean; valid: boolean; id: string } | null>(
     null,
   );
+  const [simulating, setSimulating] = useState(false);
+
+  // Simulate Loop: auto-advance the bus one stop every 4 seconds around the
+  // active route. Stops when the route changes or the view unmounts.
+  useEffect(() => {
+    if (!simulating) return;
+    const interval = window.setInterval(() => onAdvanceStop(activeRouteId), 4000);
+    return () => window.clearInterval(interval);
+  }, [simulating, activeRouteId, onAdvanceStop]);
 
   const handleVerify = (e: React.FormEvent) => {
     e.preventDefault();
@@ -159,6 +171,31 @@ export const DriverView: React.FC<DriverViewProps> = ({
 
           <button
             type="button"
+            onClick={() => setSimulating((prev) => !prev)}
+            aria-pressed={simulating}
+            aria-label={`${simulating ? t.driverSimulatePlaying : t.driverSimulateLoop}: ${activeRoute.name[language]}`}
+            data-testid="simulate-loop-btn"
+            className={`min-h-[48px] px-5 py-3 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors ${
+              simulating
+                ? highContrast
+                  ? 'bg-[#FFE033] text-black'
+                  : 'bg-[#74B816] text-white'
+                : highContrast
+                  ? 'bg-[#121212] text-[#FFE033] border border-[#FFE033]'
+                  : 'bg-[#212529] text-white hover:bg-[#343A40]'
+            }`}
+          >
+            {simulating ? (
+              <Pause className="w-4 h-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <Play className="w-4 h-4 shrink-0" aria-hidden="true" />
+            )}
+            <span>{simulating ? t.driverSimulatePlaying : t.driverSimulateLoop}</span>
+            <Repeat className="w-3.5 h-3.5 opacity-70" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
             onClick={() => onTriggerArrivalAlert(activeRouteId)}
             aria-label={`${t.driverTriggerAlertBtn} at ${currentStopName}`}
             className={`min-h-[48px] px-5 py-3 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors ${
@@ -171,6 +208,17 @@ export const DriverView: React.FC<DriverViewProps> = ({
             <span>{t.driverTriggerAlertBtn}</span>
           </button>
         </div>
+
+        {simulating && (
+          <p
+            role="status"
+            data-testid="simulate-loop-hint"
+            className="px-5 pb-4 text-xs font-semibold opacity-80 flex items-center gap-1.5"
+          >
+            <Play className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            {t.driverSimulateHint} ({bus.currentStopIndex + 1}/{activeRoute.stops.length})
+          </p>
+        )}
       </section>
 
       {activeOkuAlerts.length > 0 && (
