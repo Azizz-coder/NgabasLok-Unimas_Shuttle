@@ -1,4 +1,4 @@
-import type { CampusPlace, Language, RouteDefinition, RouteId, StopManifestEntry } from '../types/shuttle';
+import type { CampusLandmark, CampusPlace, Language, RouteDefinition, RouteId, StopManifestEntry } from '../types/shuttle';
 
 export const ROUTES: Record<RouteId, RouteDefinition> = {
   route1: {
@@ -13,24 +13,22 @@ export const ROUTES: Record<RouteId, RouteDefinition> = {
       ZH: '1号线 — 校内环线',
     },
     subtitle: {
-      EN: 'Pusat Info · FAB · FCSIT · FENG · Allamanda · Dahlia · FSTS · BHEPA · Cempaka · BRC',
-      BM: 'Pusat Info · FAB · FCSIT · FENG · Allamanda · Dahlia · FSTS · BHEPA · Cempaka · BRC',
-      Sarawak: 'Pusat Info · FAB · FCSIT · FENG · Allamanda · Dahlia · FSTS · BHEPA · Cempaka · BRC',
-      AR: 'مركز المعلومات · FAB · FCSIT · FENG · ألاماندا · داليا · FSTS · BHEPA · تشيمباكا · BRC',
-      ZH: '信息中心 · FAB · FCSIT · FENG · Allamanda · Dahlia · FSTS · BHEPA · Cempaka · BRC',
+      EN: 'Pusat Info · FAB · Allamanda · Dahlia · FSTS · BHEPA · Lake View · Cempaka · BRC',
+      BM: 'Pusat Info · FAB · Allamanda · Dahlia · FSTS · BHEPA · Lake View · Cempaka · BRC',
+      Sarawak: 'Pusat Info · FAB · Allamanda · Dahlia · FSTS · BHEPA · Lake View · Cempaka · BRC',
+      AR: 'مركز المعلومات · FAB · ألاماندا · داليا · FSTS · BHEPA · Lake View · تشيمباكا · BRC',
+      ZH: '信息中心 · FAB · Allamanda · Dahlia · FSTS · BHEPA · Lake View · Cempaka · BRC',
     },
     stops: [
       'Pusat Info',
       'FAB',
-      'FCSIT',
-      'FENG',
-      'Perhentian bas (Allamanda)',
-      'Perhentian bas (Dahlia)',
+      'Perhentian Bas Allamanda',
+      'Perhentian Bas Dahlia',
       'FSTS',
       'BHEPA',
       'Perhentian Lake View',
-      'Perhentian Bas (Cempaka)',
-      'Perhentian Water Tower (BRC)',
+      'Perhentian Bas Cempaka',
+      'BRC Bus Stop',
       'FAB (Return)',
       'Pusat Info (Terminal)',
     ],
@@ -59,24 +57,22 @@ export const ROUTES: Record<RouteId, RouteDefinition> = {
       ZH: '2号线 — Rafflesia宿舍与Desa Ilmu环线',
     },
     subtitle: {
-      EN: 'Rafflesia · Asma Cake House · Lorong 8 Desa Ilmu · BHEPA · Cempaka · BRC · FAB · FCSIT · FENG',
-      BM: 'Rafflesia · Asma Cake House · Lorong 8 Desa Ilmu · BHEPA · Cempaka · BRC · FAB · FCSIT · FENG',
-      Sarawak: 'Rafflesia · Asma Cake House · Lorong 8 Desa Ilmu · BHEPA · Cempaka · BRC · FAB · FCSIT · FENG',
-      AR: 'رافليسيا · أسما كيك هاوس · لورونغ 8 · BHEPA · تشيمباكا · BRC · FAB · FCSIT · FENG',
-      ZH: 'Rafflesia · Asma Cake House · Lorong 8 Desa Ilmu · BHEPA · Cempaka · BRC · FAB · FCSIT · FENG',
+      EN: 'Rafflesia · Asma Cake House · Pusat Info · Dahlia · FSTS · BHEPA · Lake View · Cempaka',
+      BM: 'Rafflesia · Asma Cake House · Pusat Info · Dahlia · FSTS · BHEPA · Lake View · Cempaka',
+      Sarawak: 'Rafflesia · Asma Cake House · Pusat Info · Dahlia · FSTS · BHEPA · Lake View · Cempaka',
+      AR: 'رافليسيا · أسما كيك هاوس · مركز المعلومات · داليا · FSTS · BHEPA · Lake View · تشيمباكا',
+      ZH: 'Rafflesia · Asma Cake House · 信息中心 · Dahlia · FSTS · BHEPA · Lake View · Cempaka',
     },
     stops: [
-      'Kolej Rafflesia',
-      'Hadapan Asma Cake House',
-      'Lorong 8 Desa Ilmu',
+      'Rafflesia Bus Stop',
+      'Asma Cake House',
+      'Pusat Info',
+      'Perhentian Bas Dahlia',
+      'FSTS',
       'BHEPA',
       'Perhentian Lake View',
-      'Perhentian Bas (Cempaka)',
-      'Perhentian Water Tower (BRC)',
-      'FAB',
-      'FCSIT',
-      'FENG',
-      'Kolej Rafflesia (Return)',
+      'Perhentian Bas Cempaka',
+      'Rafflesia Bus Stop (Return)',
     ],
     timetables: {
       monThu: ['06:40 am*', '07:30 am', '09:00 am', '11:30 am', '01:00 pm', '04:30 pm*', '06:00 pm*', '08:00 pm', '10:00 pm'],
@@ -93,6 +89,104 @@ export const ROUTES: Record<RouteId, RouteDefinition> = {
   },
 };
 
+/**
+ * Exact WGS84 stop coordinates. Terminal/return stops share the coordinates
+ * of their origin stop. Used by the map overlay (projection + polyline).
+ */
+export const STOP_COORDS: Record<string, { lat: number; lng: number }> = {
+  'Pusat Info': { lat: 1.4603123855574085, lng: 110.4539731433391 },
+  'FAB': { lat: 1.4682878344322023, lng: 110.44775021204065 },
+  'Perhentian Bas Allamanda': { lat: 1.4724151778606047, lng: 110.43145451487423 },
+  'Perhentian Bas Dahlia': { lat: 1.4738190329496654, lng: 110.42937799973338 },
+  'FSTS': { lat: 1.469800297616087, lng: 110.4281882856359 },
+  'BHEPA': { lat: 1.4667485543072112, lng: 110.42784994523495 },
+  'Perhentian Lake View': { lat: 1.464744266740924, lng: 110.43059277656258 },
+  'Perhentian Bas Cempaka': { lat: 1.4665351932634907, lng: 110.43182188817026 },
+  'BRC Bus Stop': { lat: 1.4677700945552412, lng: 110.43639119276297 },
+  'FAB (Return)': { lat: 1.4682878344322023, lng: 110.44775021204065 },
+  'Pusat Info (Terminal)': { lat: 1.4603123855574085, lng: 110.4539731433391 },
+  'Rafflesia Bus Stop': { lat: 1.4466659446474421, lng: 110.45540594071244 },
+  'Asma Cake House': { lat: 1.4517765760936772, lng: 110.45413986588449 },
+  'Rafflesia Bus Stop (Return)': { lat: 1.4466659446474421, lng: 110.45540594071244 },
+};
+
+/** Returns the coordinate for a stop, or null for unlisted stops. */
+export function getStopCoords(stopName: string): { lat: number; lng: number } | null {
+  return STOP_COORDS[stopName] ?? null;
+}
+
+/**
+ * Haversine distance in metres between two WGS84 points. Small helper kept
+ * local so the nearest-stop snap and the "est. distance" notice share one
+ * computation.
+ */
+export function distanceMetres(
+  a: { lat: number; lng: number },
+  b: { lat: number; lng: number },
+): number {
+  const R = 6_371_000;
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const latA = toRad(a.lat);
+  const latB = toRad(b.lat);
+  const h =
+    Math.sin(dLat / 2) ** 2 + Math.cos(latA) * Math.cos(latB) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+/**
+ * Campus landmarks (colleges, faculties, infrastructure) used to snap a
+ * selected place to the nearest stop of the active route. Seroja College's
+ * coordinate is a known outlier (~354 km away) and is flagged in its note.
+ */
+export const CAMPUS_LANDMARKS: CampusLandmark[] = [
+  { id: 'cempaka', name: 'Kolej Cempaka', lat: 1.4673098147326107, lng: 110.43218271210844 },
+  { id: 'brc-water-bay', name: 'BRC (Water Bay)', lat: 1.4687991445118675, lng: 110.43415548273067 },
+  { id: 'brc', name: 'BRC', lat: 1.466837163979664, lng: 110.43534112227921 },
+  { id: 'kenanga', name: 'Kolej Kenanga', lat: 1.4655829022819107, lng: 110.45350696615348 },
+  {
+    id: 'seroja',
+    name: 'Seroja College',
+    lat: 1.7787514287109236,
+    lng: 110.47616188782708,
+    note: 'Coordinate appears to be an outlier (≈354 km from UNIMAS Kota Samarahan); treat snapping result with caution.',
+  },
+  { id: 'taz', name: 'Kolej TAZ', lat: 1.4657945785372428, lng: 110.43540404261411 },
+  { id: 'pitas', name: 'PITAS (Islamic Centre)', lat: 1.47068532152891, lng: 110.43547914444306 },
+  { id: 'feb', name: 'FEB', lat: 1.4640356245081445, lng: 110.4302756588151 },
+  { id: 'sakura', name: 'Sakura College', lat: 1.4694411861869876, lng: 110.42990014963577 },
+  { id: 'fcsit', name: 'FCSIT', lat: 1.4682630773796381, lng: 110.42903870278089 },
+];
+
+/** Finds a landmark by place id (CAMPUS_LANDMARKS share ids with CAMPUS_PLACES where applicable). */
+export function findLandmark(id: string): CampusLandmark | null {
+  return CAMPUS_LANDMARKS.find((l) => l.id === id) ?? null;
+}
+
+/**
+ * Snaps a landmark/coordinate to the nearest stop of the given route.
+ * Returns the stop name, straight-line (haversine) distance in metres, and
+ * the landmark's outlier note when present.
+ */
+export function snapToNearestStop(
+  point: { lat: number; lng: number },
+  routeId: RouteId,
+  note?: string,
+): { stopName: string; distanceMetres: number; note?: string } | null {
+  const stops = ROUTES[routeId].stops;
+  let best: { stopName: string; distanceMetres: number } | null = null;
+  for (const stop of stops) {
+    const coords = STOP_COORDS[stop];
+    if (!coords) continue;
+    const d = distanceMetres(point, coords);
+    if (!best || d < best.distanceMetres) {
+      best = { stopName: stop, distanceMetres: d };
+    }
+  }
+  return best ? { ...best, note } : null;
+}
+
 export const CAMPUS_PLACES: CampusPlace[] = [
   // Colleges
   {
@@ -100,56 +194,56 @@ export const CAMPUS_PLACES: CampusPlace[] = [
     name: 'Kolej Rafflesia',
     category: 'college',
     bays: ['Main Foyer Bay', 'Block A Bus Stop', 'East Gate'],
-    mappedStops: { route1: 'Pusat Info', route2: 'Kolej Rafflesia' },
+    mappedStops: { route1: 'Pusat Info', route2: 'Rafflesia Bus Stop' },
   },
   {
     id: 'cempaka',
     name: 'Kolej Cempaka',
     category: 'college',
     bays: ['Main Foyer Bay', 'Cempaka Shelter', 'Lake Link Bay'],
-    mappedStops: { route1: 'Perhentian Bas (Cempaka)', route2: 'Perhentian Bas (Cempaka)' },
+    mappedStops: { route1: 'Perhentian Bas Cempaka', route2: 'Perhentian Bas Cempaka' },
   },
   {
     id: 'bungaraya',
     name: 'Kolej Bunga Raya (BRC)',
     category: 'college',
     bays: ['Water Tower Bay', 'Main Foyer Bay', 'East Gate'],
-    mappedStops: { route1: 'Perhentian Water Tower (BRC)', route2: 'Perhentian Water Tower (BRC)' },
+    mappedStops: { route1: 'BRC Bus Stop', route2: 'Perhentian Bas Cempaka' },
   },
   {
     id: 'kenanga',
     name: 'Kolej Kenanga',
     category: 'college',
     bays: ['Block A Bus Stop', 'Lake View Bay'],
-    mappedStops: { route1: 'Perhentian Lake View', route2: 'Perhentian Lake View' },
+    mappedStops: { route1: 'Pusat Info', route2: 'Pusat Info' },
   },
   {
     id: 'kasturi',
     name: 'Kolej Kasturi',
     category: 'college',
     bays: ['Main Foyer Bay', 'East Gate'],
-    mappedStops: { route1: 'Perhentian Bas (Cempaka)', route2: 'Perhentian Bas (Cempaka)' },
+    mappedStops: { route1: 'Perhentian Bas Cempaka', route2: 'Perhentian Bas Cempaka' },
   },
   {
     id: 'taz',
     name: 'Kolej Tun Ahmad Zaidi (TAZ)',
     category: 'college',
     bays: ['Main Foyer Bay', 'Water Tower Link'],
-    mappedStops: { route1: 'Perhentian Water Tower (BRC)', route2: 'Perhentian Water Tower (BRC)' },
+    mappedStops: { route1: 'BRC Bus Stop', route2: 'Perhentian Bas Cempaka' },
   },
   {
     id: 'allamanda',
     name: 'Kolej Allamanda',
     category: 'college',
     bays: ['Allamanda Bus Bay', 'Block A Bus Stop'],
-    mappedStops: { route1: 'Perhentian bas (Allamanda)', route2: 'FAB' },
+    mappedStops: { route1: 'Perhentian Bas Allamanda', route2: 'Perhentian Bas Dahlia' },
   },
   {
     id: 'sakura',
     name: 'Kolej Sakura',
     category: 'college',
     bays: ['Dahlia / Sakura Bay', 'East Gate'],
-    mappedStops: { route1: 'Perhentian bas (Dahlia)', route2: 'Hadapan Asma Cake House' },
+    mappedStops: { route1: 'Perhentian Bas Allamanda', route2: 'Perhentian Bas Dahlia' },
   },
   // Faculties
   {
@@ -157,28 +251,28 @@ export const CAMPUS_PLACES: CampusPlace[] = [
     name: 'FCSIT (Computer Science)',
     category: 'faculty',
     bays: ['Main Foyer Bay', 'Block A Bus Stop', 'FAB Link Shelter'],
-    mappedStops: { route1: 'FCSIT', route2: 'FCSIT' },
+    mappedStops: { route1: 'Perhentian Bas Dahlia', route2: 'Perhentian Bas Dahlia' },
   },
   {
     id: 'feng',
     name: 'FENG (Engineering)',
     category: 'faculty',
     bays: ['East Gate', 'FAB Engineering Bay'],
-    mappedStops: { route1: 'FENG', route2: 'FENG' },
+    mappedStops: { route1: 'Perhentian Bas Allamanda', route2: 'Perhentian Bas Dahlia' },
   },
   {
     id: 'feb',
     name: 'FEB (Economics & Business)',
     category: 'faculty',
     bays: ['Main Foyer Bay', 'Pusat Info Bay'],
-    mappedStops: { route1: 'Pusat Info', route2: 'BHEPA' },
+    mappedStops: { route1: 'Perhentian Lake View', route2: 'Perhentian Lake View' },
   },
   {
     id: 'fmhs',
     name: 'FMHS (Medicine & Health)',
     category: 'faculty',
     bays: ['East Gate', 'Dahlia Medical Bay'],
-    mappedStops: { route1: 'Perhentian bas (Dahlia)', route2: 'Lorong 8 Desa Ilmu' },
+    mappedStops: { route1: 'Perhentian Bas Dahlia', route2: 'Perhentian Bas Dahlia' },
   },
   {
     id: 'fssk',
@@ -192,21 +286,21 @@ export const CAMPUS_PLACES: CampusPlace[] = [
     name: 'FACA / FAB (Applied & Creative Arts)',
     category: 'faculty',
     bays: ['FAB Main Bus Bay', 'Studio Gate'],
-    mappedStops: { route1: 'FAB', route2: 'FAB' },
+    mappedStops: { route1: 'FAB', route2: 'Pusat Info' },
   },
   {
     id: 'fsts',
     name: 'FSTS (Resource Science)',
     category: 'faculty',
     bays: ['FSTS Bus Shelter', 'Block A Bus Stop'],
-    mappedStops: { route1: 'FSTS', route2: 'BHEPA' },
+    mappedStops: { route1: 'FSTS', route2: 'FSTS' },
   },
   {
     id: 'flc',
     name: 'FLC / PPK (Language & Comm)',
     category: 'faculty',
     bays: ['Main Foyer Bay', 'Pusat Info Shelter'],
-    mappedStops: { route1: 'Pusat Info', route2: 'BHEPA' },
+    mappedStops: { route1: 'Pusat Info', route2: 'Pusat Info' },
   },
   // Other
   {
@@ -221,7 +315,7 @@ export const CAMPUS_PLACES: CampusPlace[] = [
     name: 'PITAS (Islamic Centre)',
     category: 'other',
     bays: ['Main Foyer Bay', 'BHEPA Link Bay'],
-    mappedStops: { route1: 'BHEPA', route2: 'BHEPA' },
+    mappedStops: { route1: 'BRC Bus Stop', route2: 'Perhentian Bas Cempaka' },
   },
   {
     id: 'hepa',
@@ -235,14 +329,14 @@ export const CAMPUS_PLACES: CampusPlace[] = [
     name: 'CAIS (Library)',
     category: 'other',
     bays: ['CAIS / Pusat Info Bay', 'Main Foyer Bay'],
-    mappedStops: { route1: 'Pusat Info', route2: 'FAB' },
+    mappedStops: { route1: 'Pusat Info', route2: 'Pusat Info' },
   },
   {
     id: 'detar',
     name: 'DeTAR PUTRA',
     category: 'other',
     bays: ['DeTAR VIP Bay', 'Pusat Info Bay'],
-    mappedStops: { route1: 'Pusat Info', route2: 'BHEPA' },
+    mappedStops: { route1: 'Pusat Info', route2: 'Pusat Info' },
   },
 ];
 
@@ -274,39 +368,29 @@ export const STOP_INFO: Record<string, StopInfo> = {
   'Pusat Info': {
     landmark: { EN: 'UNIMAS Information Centre & CAIS Library roundabout', BM: 'Pusat Maklumat UNIMAS & simpang Perpustakaan CAIS', Sarawak: 'Pusat Maklumat UNIMAS ngan simpang CAIS', AR: 'مركز معلومات UNIMAS ودوار مكتبة CAIS', ZH: 'UNIMAS 信息中心与 CAIS 图书馆环岛' },
     shelter: { EN: 'Covered shelter with seats', BM: 'Perlindungan berbumbung dengan tempat duduk', Sarawak: 'Pondok berbumbung ada kerusi', AR: 'مظلة مغططة مع مقاعد', ZH: '带座椅的有顶候车亭' },
-    placeIds: ['cais', 'detar', 'feb', 'flc'],
+    placeIds: ['cais', 'detar', 'feb', 'flc', 'kenanga', 'faca'],
   },
-  FAB: {
+  'FAB': {
     landmark: { EN: 'Faculty of Applied & Creative Arts main block', BM: 'Blok utama Fakulti Seni Guna & Kreatif', Sarawak: 'Blok utama FACA/FAB', AR: 'مبنى كلية الفنون التطبيقية والإبداعية', ZH: '应用与创意艺术学院主楼' },
     shelter: { EN: 'Open-air bay beside Studio Gate', BM: 'Bay terbuka di sebelah Studio Gate', Sarawak: 'Bay terbuka sebelah Studio Gate', AR: 'رصيف مكشوف بجوار بوابة الاستوديو', ZH: 'Studio Gate 旁露天停靠湾' },
-    placeIds: ['faca'],
+    placeIds: ['faca', 'fcsit', 'feng'],
   },
-  FCSIT: {
-    landmark: { EN: 'Faculty of Computer Science & IT — Deanery front', BM: 'Fakulti Sains Komputer & IT — hadapan Deenari', Sarawak: 'Fakulti Komputer — depan pejabat Dekan', AR: 'كلية علوم الحاسوب وتقنية المعلومات', ZH: '计算机科学与信息技术学院' },
-    shelter: { EN: 'Main Foyer Bay under the link bridge', BM: 'Bay Foyer Utama di bawah jambatan penghubung', Sarawak: 'Bay Foyer depan bawah jambatan', AR: 'رصيف البهو الرئيسي تحت الجسر الرابط', ZH: '连廊下方的主大厅停靠湾' },
-    placeIds: ['fcsit'],
-  },
-  FENG: {
-    landmark: { EN: 'Faculty of Engineering — East Gate side', BM: 'Fakulti Kejuruteraan — sebelah East Gate', Sarawak: 'Fakulti Engineering — seblah East Gate', AR: 'كلية الهندسة — بجانب البوابة الشرقية', ZH: '工程学院 — 东门一侧' },
-    shelter: { EN: 'Dedicated Engineering bay, partial cover', BM: 'Bay Kejuruteraan khas, perlindungan separa', Sarawak: 'Bay Engineering khas, tudung sik separuh', AR: 'رصيف الهندسة المخصص، مظلة جزئية', ZH: '专属工程停靠湾，半覆盖' },
-    placeIds: ['feng'],
-  },
-  'Perhentian bas (Allamanda)': {
+  'Perhentian Bas Allamanda': {
     landmark: { EN: 'Kolej Allamanda residential block front', BM: 'Hadapan blok kediaman Kolej Allamanda', Sarawak: 'Depan blok Kolej Allamanda', AR: 'أمام مبنى كلية ألاماندا السكني', ZH: 'Allamanda 宿舍区楼前' },
     shelter: { EN: 'Sheltered bus bay along loop road', BM: 'Bay bas berbumbung sepanjang jalan laluan', Sarawak: 'Pondok bas sepanjang jalan loop', AR: 'رصيف مظلل على طول طريق الحلقة', ZH: '环线道路旁有顶停靠湾' },
-    placeIds: ['allamanda'],
+    placeIds: ['allamanda', 'sakura', 'feng'],
   },
-  'Perhentian bas (Dahlia)': {
-    landmark: { EN: 'Kolej Dahlia / Sakura junction', BM: 'Persimpangan Kolej Dahlia / Sakura', Sarawak: 'Simpang Dahlia / Sakura', AR: 'تقاطع كلية داليا / ساكورا', ZH: 'Dahlia / Sakura 宿舍交叉口' },
+  'Perhentian Bas Dahlia': {
+    landmark: { EN: 'Kolej Dahlia / Sakura junction near FCSIT', BM: 'Persimpangan Kolej Dahlia / Sakura berhampiran FCSIT', Sarawak: 'Simpang Dahlia / Sakura dek FCSIT', AR: 'تقاطع كلية داليا / ساكورا قرب FCSIT', ZH: 'Dahlia / Sakura 宿舍交叉口，近 FCSIT' },
     shelter: { EN: 'Shared shelter with medical bay sign', BM: 'Perlindungan dikongsi dengan petunjuk bay perubatan', Sarawak: 'Pondok sama ngan papan tanda medical', AR: 'مظلة مشتركة مع لافتة الرصيف الطبي', ZH: '共用候车亭，带医疗湾标识' },
-    placeIds: ['sakura', 'fmhs'],
+    placeIds: ['sakura', 'fmhs', 'fcsit', 'feng'],
   },
-  FSTS: {
+  'FSTS': {
     landmark: { EN: 'Faculty of Resource Science & Technology', BM: 'Fakulti Sains & Teknologi Sumber', Sarawak: 'Fakulti FSTS', AR: 'كلية علوم وتقنية الموارد', ZH: '资源科学与技术学院' },
     shelter: { EN: 'Faculty bus shelter with bench', BM: 'Perlindungan bas fakulti dengan bangku', Sarawak: 'Pondok fakulti ada bangku', AR: 'مظلة الكلية مع مقعد', ZH: '学院候车亭，带长椅' },
-    placeIds: ['fsts'],
+    placeIds: ['fsts', 'sakura'],
   },
-  BHEPA: {
+  'BHEPA': {
     landmark: { EN: 'HEPA sports complex & PITAS Islamic Centre', BM: 'Kompleks sukan HEPA & Pusat Islam PITAS', Sarawak: 'Kompleks HEPA ngan PITAS', AR: 'مجمع HEPA الرياضي والمركز الإسلامي PITAS', ZH: 'HEPA 体育中心与 PITAS 伊斯兰中心' },
     shelter: { EN: 'Wide covered bay, high traffic', BM: 'Bay berbumbung luas, lalu lintas tinggi', Sarawak: 'Bay luas berbumbung, orang banyak', AR: 'رصيف مظلل واسع، حركة مرتفعة', ZH: '宽敞有顶停靠湾，客流大' },
     placeIds: ['hepa', 'pitas', 'fsts', 'feb', 'flc', 'detar'],
@@ -314,44 +398,39 @@ export const STOP_INFO: Record<string, StopInfo> = {
   'Perhentian Lake View': {
     landmark: { EN: 'Lake View promenade near student pavilion', BM: 'Pesisir Lake View berhampiran pavilion pelajar', Sarawak: 'Tepi tasik Lake View dek pavilion', AR: 'كورنيش Lake View قرب جناح الطلاب', ZH: 'Lake View 湖畔步道，近学生活动中心' },
     shelter: { EN: 'Open bay with lake breeze (no roof)', BM: 'Bay terbuka dengan angin tasik (tiada bumbung)', Sarawak: 'Bay terbuka, angin tasik (sik dak bumbung)', AR: 'رصيف مكشوف بنسمة البحيرة', ZH: '露天停靠湾，湖风（无顶）' },
-    placeIds: ['kenanga', 'fssk', 'pavi'],
+    placeIds: ['kenanga', 'fssk', 'pavi', 'feb'],
   },
-  'Perhentian Bas (Cempaka)': {
+  'Perhentian Bas Cempaka': {
     landmark: { EN: 'Kolej Cempaka & Kolej Kasturi entrance', BM: 'Pintu masuk Kolej Cempaka & Kasturi', Sarawak: 'Pintu masuk Cempaka ngan Kasturi', AR: 'مدخل كلية تشيمباكا وكاستوري', ZH: 'Cempaka 与 Kasturi 宿舍入口' },
     shelter: { EN: 'Covered Cempaka shelter with seats', BM: 'Perlindungan Cempaka berbumbung dengan tempat duduk', Sarawak: 'Pondok Cempaka ada kerusi', AR: 'مظلة تشيمباكا مع مقاعد', ZH: 'Cempaka 有顶候车亭，带座椅' },
-    placeIds: ['cempaka', 'kasturi'],
+    placeIds: ['cempaka', 'kasturi', 'bungaraya', 'taz', 'pitas'],
   },
-  'Perhentian Water Tower (BRC)': {
+  'BRC Bus Stop': {
     landmark: { EN: 'Bunga Raya College water tower landmark', BM: 'Menara air Kolej Bunga Raya (BRC)', Sarawak: 'Menara air BRC', AR: 'معلم برج مياه كلية بونغا رايا', ZH: 'Bunga Raya 宿舍水塔地标' },
     shelter: { EN: 'Bay under the water tower shade', BM: 'Bay di bawah naungan menara air', Sarawak: 'Bay bawah menara air', AR: 'رصيف تحت ظل برج المياه', ZH: '水塔阴影下的停靠湾' },
-    placeIds: ['bungaraya', 'taz'],
+    placeIds: ['bungaraya', 'taz', 'pitas'],
   },
   'FAB (Return)': {
     landmark: { EN: 'FAB loop return point (inbound lane)', BM: 'Titik pulang FAB (lorong masuk)', Sarawak: 'Titik pulang FAB (jalan masuk)', AR: 'نقطة عودة FAB (مسار الدخول)', ZH: 'FAB 环线返程点（进城车道）' },
     shelter: { EN: 'Same FAB bay, inbound side', BM: 'Bay FAB yang sama, sebelah masuk', Sarawak: 'Bay FAB sama, seblah masuk', AR: 'نفس رصيف FAB، جهة الدخول', ZH: '同 FAB 停靠湾，入城侧' },
-    placeIds: ['faca'],
+    placeIds: ['faca', 'fcsit', 'feng'],
   },
   'Pusat Info (Terminal)': {
     landmark: { EN: 'Loop terminal at the Information Centre', BM: 'Terminal laluan di Pusat Maklumat', Sarawak: 'Terminal laluan dek Pusat Maklumat', AR: 'محطة نهاية الحلقة عند مركز المعلومات', ZH: '信息中心环线总站' },
     shelter: { EN: 'Terminal bay, all riders alight here', BM: 'Bay terminal, semua penumpang turun di sini', Sarawak: 'Bay terminal, semua turun sitok', AR: 'رصيف المحطة النهائية، ينزل الجميع هنا', ZH: '总站停靠湾，全员在此下车' },
-    placeIds: ['cais', 'detar'],
+    placeIds: ['cais', 'detar', 'kenanga'],
   },
-  'Kolej Rafflesia': {
-    landmark: { EN: 'Kolej Rafflesia main foyer', BM: 'Foyer utama Kolej Rafflesia', Sarawak: 'Foyer utama Kolej Rafflesia', AR: 'بهو كلية رافليسيا الرئيسي', ZH: 'Rafflesia 宿舍主大厅' },
+  'Rafflesia Bus Stop': {
+    landmark: { EN: 'Kolej Rafflesia main foyer (Desa Ilmu side)', BM: 'Foyer utama Kolej Rafflesia (sebelah Desa Ilmu)', Sarawak: 'Foyer utama Kolej Rafflesia (seblah Desa Ilmu)', AR: 'بهو كلية رافليسيا الرئيسي (جهة ديسا علمو)', ZH: 'Rafflesia 宿舍主大厅（Desa Ilmu 一侧）' },
     shelter: { EN: 'Main Foyer Bay, sheltered walkway', BM: 'Bay Foyer Utama, laluan berbumbung', Sarawak: 'Bay Foyer, jalan berbumbung', AR: 'رصيف البهو الرئيسي، ممر مظلل', ZH: '主大厅湾，带顶连道' },
     placeIds: ['rafflesia'],
   },
-  'Hadapan Asma Cake House': {
+  'Asma Cake House': {
     landmark: { EN: 'Local landmark: Asma Cake House front', BM: 'Mercu tanda: Hadapan Asma Cake House', Sarawak: 'Depan kedai Asma Cake', AR: 'معلم محلي: أمام Asma Cake House', ZH: '地标：Asma Cake House 门前' },
     shelter: { EN: 'Roadside bay, no shelter', BM: 'Bay tepi jalan, tiada perlindungan', Sarawak: 'Bay tepi jalan, sik dak pondok', AR: 'رصيف على الطريق، بلا مظلة', ZH: '路边停靠湾，无遮挡' },
-    placeIds: ['sakura'],
+    placeIds: ['rafflesia'],
   },
-  'Lorong 8 Desa Ilmu': {
-    landmark: { EN: 'Desa Ilmu housing — Lorong 8 junction', BM: 'Perumahan Desa Ilmu — persimpangan Lorong 8', Sarawak: 'Desa Ilmu — simpang Lorong 8', AR: 'إسكان ديسا علمو — تقاطع لورونغ 8', ZH: 'Desa Ilmu 住宅区 — Lorong 8 路口' },
-    shelter: { EN: 'Street bay near shoplots', BM: 'Bay jalan berhampiran kedai', Sarawak: 'Bay jalan dek kedai', AR: 'رصيف شارع قرب المتاجر', ZH: '商铺区旁街道湾' },
-    placeIds: ['fmhs'],
-  },
-  'Kolej Rafflesia (Return)': {
+  'Rafflesia Bus Stop (Return)': {
     landmark: { EN: 'Rafflesia loop return point', BM: 'Titik pulang laluan Rafflesia', Sarawak: 'Titik pulang Rafflesia', AR: 'نقطة عودة رافليسيا', ZH: 'Rafflesia 环线返程点' },
     shelter: { EN: 'Main foyer bay, inbound side', BM: 'Bay foyer utama, sebelah masuk', Sarawak: 'Bay foyer, seblah masuk', AR: 'رصيف البهو الرئيسي، جهة الدخول', ZH: '主大厅湾，返程侧' },
     placeIds: ['rafflesia'],

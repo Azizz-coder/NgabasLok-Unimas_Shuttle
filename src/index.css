@@ -45,6 +45,18 @@
     --theme-route-line: #E9ECEF;
     --theme-overlay-note-bg: rgba(255, 255, 255, 0.9);
     --theme-overlay-note-text: #495057;
+    /* Semantic success/danger (light defaults; AA pairs) */
+    --theme-success-soft: #EBFBEE;
+    --theme-success-soft-text: #2B8A3E;
+    --theme-success-soft-border: #C0EB75;
+    --theme-success-strong: #74B816;
+    --theme-success-strong-text: #FFFFFF;
+    --theme-danger-soft: #FFF5F5;
+    --theme-danger-soft-text: #A61E1E;
+    --theme-danger-soft-border: #FFA8A8;
+    --theme-danger-strong: #E03131;
+    --theme-danger-strong-text: #FFFFFF;
+    --theme-teal-text: #212529;
   }
 
   /* Dark: neutral slate surfaces, existing yellow accent preserved */
@@ -71,6 +83,17 @@
     --theme-route-line: #3B4149;
     --theme-overlay-note-bg: rgba(18, 18, 18, 0.85);
     --theme-overlay-note-text: #FFE033;
+    --theme-success-soft: #1B2E1D;
+    --theme-success-soft-text: #8CE99A;
+    --theme-success-soft-border: #2F9E44;
+    --theme-success-strong: #51CF66;
+    --theme-success-strong-text: #0B1F0E;
+    --theme-danger-soft: #33191C;
+    --theme-danger-soft-text: #FFA8A8;
+    --theme-danger-soft-border: #C92A2A;
+    --theme-danger-strong: #FF6B6B;
+    --theme-danger-strong-text: #1F0808;
+    --theme-teal-text: #EAF7F9;
   }
 
   /* Spacy: deep indigo/void surfaces, starfield-subtle glow, cool-slate borders */
@@ -97,6 +120,17 @@
     --theme-route-line: #39415C;
     --theme-overlay-note-bg: rgba(10, 14, 26, 0.85);
     --theme-overlay-note-text: #C3CDFB;
+    --theme-success-soft: #16241B;
+    --theme-success-soft-text: #9BE9A8;
+    --theme-success-soft-border: #2F9E44;
+    --theme-success-strong: #6BCB77;
+    --theme-success-strong-text: #0A120C;
+    --theme-danger-soft: #2C1824;
+    --theme-danger-soft-text: #FF9BC4;
+    --theme-danger-soft-border: #A61E4F;
+    --theme-danger-strong: #FF5C8A;
+    --theme-danger-strong-text: #210611;
+    --theme-teal-text: #E6EAF5;
   }
 
   /* Cyberpunk: obsidian surfaces, neon cyan/magenta accents, strong focus */
@@ -123,6 +157,17 @@
     --theme-route-line: #2E3A42;
     --theme-overlay-note-bg: rgba(11, 15, 18, 0.88);
     --theme-overlay-note-text: #7FF4E7;
+    --theme-success-soft: #0E2A1F;
+    --theme-success-soft-text: #7FF4C7;
+    --theme-success-soft-border: #0E7C5A;
+    --theme-success-strong: #2DE0A5;
+    --theme-success-strong-text: #04110B;
+    --theme-danger-soft: #2E1322;
+    --theme-danger-soft-text: #FF7AD9;
+    --theme-danger-soft-border: #A61E6E;
+    --theme-danger-strong: #FF3DBE;
+    --theme-danger-strong-text: #FFFFFF;
+    --theme-teal-text: #E8F7FA;
   }
 
   /* Botanical: deep forest/moss dark surfaces, sage/emerald accents */
@@ -149,6 +194,17 @@
     --theme-route-line: #3A4D3E;
     --theme-overlay-note-bg: rgba(16, 23, 19, 0.88);
     --theme-overlay-note-text: #A9DDB0;
+    --theme-success-soft: #1E3326;
+    --theme-success-soft-text: #A9DDB0;
+    --theme-success-soft-border: #3F6B4C;
+    --theme-success-strong: #8FCE91;
+    --theme-success-strong-text: #101713;
+    --theme-danger-soft: #33201E;
+    --theme-danger-soft-text: #F1A8A0;
+    --theme-danger-soft-border: #8E3B33;
+    --theme-danger-strong: #E8836F;
+    --theme-danger-strong-text: #1D0A06;
+    --theme-teal-text: #E9F2E9;
   }
 
   body {
@@ -267,6 +323,65 @@ html[data-theme="cyberpunk"] .shadow-sm, html[data-theme="botanical"] .shadow-sm
 }
 
 /* ================================================================
+   CONTRAST AUDIT EXTENSIONS (all themes)
+   Semantic success/danger surfaces (rider stepper pills, driver manifest
+   badges, OKU toasts, alarm cards) must never keep light-theme-only
+   backgrounds or low-contrast borders. Mapped to dedicated
+   --theme-success-* / --theme-danger-* tokens per theme (fallbacks resolve
+   to the light palette, so the default theme is unchanged).
+   ================================================================ */
+
+/* Success greens: light backgrounds become theme-tinted dark-safe surfaces. */
+html[data-theme] .bg-\[\#EBFBEE\] { background-color: var(--theme-success-soft); }
+html[data-theme] .bg-\[\#F4FCE3\] { background-color: var(--theme-success-soft); }
+html[data-theme] .bg-\[\#74B816\] { background-color: var(--theme-success-strong); }
+html[data-theme] .bg-\[\#74B816\].text-white { color: var(--theme-success-strong-text); }
+html[data-theme] .border-\[\#74B816\] { border-color: var(--theme-success-strong); }
+html[data-theme] .border-\[\#C0EB75\] { border-color: var(--theme-success-soft-border); }
+html[data-theme] .text-\[\#2B8A3E\] { color: var(--theme-success-soft-text); }
+html[data-theme] .text-\[\#5C940D\] { color: var(--theme-success-soft-text); }
+html[data-theme] .text-\[\#74B816\] { color: var(--theme-success-strong); }
+
+/* Danger reds: soft red cards stay readable on dark surfaces. */
+html[data-theme] .bg-\[\#FFF5F5\] { background-color: var(--theme-danger-soft); }
+html[data-theme] .bg-\[\#FFE3E3\] { background-color: var(--theme-danger-soft); }
+html[data-theme] .bg-\[\#E03131\] { background-color: var(--theme-danger-strong); }
+html[data-theme] .bg-\[\#E03131\].text-white { color: var(--theme-danger-strong-text); }
+html[data-theme] .bg-\[\#C92A2A\], html[data-theme] .hover\:bg-\[\#C92A2A\]:hover { background-color: var(--theme-danger-strong); }
+html[data-theme] .border-\[\#E03131\] { border-color: var(--theme-danger-strong); }
+html[data-theme] .border-\[\#FFA8A8\] { border-color: var(--theme-danger-soft-border); }
+html[data-theme] .border-\[\#FFC9C9\] { border-color: var(--theme-danger-soft-border); }
+html[data-theme] .text-\[\#E03131\] { color: var(--theme-danger-strong-text); }
+html[data-theme] .text-\[\#C92A2A\] { color: var(--theme-danger-strong-text); }
+html[data-theme] .text-\[\#A61E1E\] { color: var(--theme-danger-strong-text); }
+html[data-theme] .hover\:bg-\[\#FFE3E3\]:hover { background-color: var(--theme-danger-soft); }
+
+/* Teal info tiles (crowd/ETA pill, visitor strip) keep AA on dark themes. */
+html[data-theme] .bg-\[\#6BC5D2\].text-\[\#212529\] { color: var(--theme-teal-text); }
+html[data-theme] .border-\[\#3BC9DB\] { border-color: var(--theme-accent-strong); }
+
+/* Route-selector active buttons: explicit surface+text+border tokens, so
+   Route 1 (marigold) and Route 2 (blue) read clearly on every theme. */
+html[data-theme] .bg-\[\#212529\].text-white { color: var(--theme-surface-header-text); }
+html[data-theme] .bg-\[\#212529\].border-\[\#212529\] { border-color: var(--theme-border); }
+html[data-theme] .bg-\[\#3B5BDB\].border-\[\#3B5BDB\] { border-color: var(--theme-accent-strong); }
+html[data-theme] .bg-\[\#F4C430\].border-\[\#E0B020\] { border-color: color-mix(in srgb, var(--theme-accent) 75%, #000000 25%); }
+
+/* Stepper/progress pills: explicit border on light-grey pill surfaces so
+   the pill edge is visible against dark card surfaces. */
+html[data-theme] .bg-\[\#F8F9FA\].border-\[\#E9ECEF\], html[data-theme] .bg-\[\#F8F9FA\].border-\[\#DEE2E6\] {
+  background-color: var(--theme-surface-2);
+  border-color: var(--theme-border);
+  color: var(--theme-text);
+}
+html[data-theme] .bg-\[\#E9ECEF\] { color: var(--theme-text); }
+
+/* Theme-switcher popover + header dark chips follow the theme too. */
+html[data-theme] .bg-\[\#2B3035\] { background-color: var(--theme-surface-2); }
+html[data-theme] .border-\[\#495057\] { border-color: var(--theme-border); }
+html[data-theme] .text-\[\#DEE2E6\] { color: var(--theme-text-muted); }
+
+/* ================================================================
    OKU HIGH-CONTRAST OVERRIDE
    The accessibility toggle wins over any theme: yellow-on-black body
    and forced high-visibility utility colors. Applied via the
@@ -297,6 +412,17 @@ html.oku-high-contrast {
   --theme-route-line: #FFE033;
   --theme-overlay-note-bg: rgba(0, 0, 0, 0.9);
   --theme-overlay-note-text: #FFE033;
+  --theme-success-soft: #121212;
+  --theme-success-soft-text: #FFE033;
+  --theme-success-soft-border: #FFE033;
+  --theme-success-strong: #FFE033;
+  --theme-success-strong-text: #000000;
+  --theme-danger-soft: #121212;
+  --theme-danger-soft-text: #FFE033;
+  --theme-danger-soft-border: #FFE033;
+  --theme-danger-strong: #FFE033;
+  --theme-danger-strong-text: #000000;
+  --theme-teal-text: #FFE033;
 }
 
 html.oku-high-contrast body {

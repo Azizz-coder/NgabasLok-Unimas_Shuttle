@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   BellRing,
   Bot,
@@ -33,6 +33,7 @@ import {
   getCrowdMetrics,
   getNextDepartureSlot,
 } from '../utils/shuttleLogic';
+import { findLandmark, snapToNearestStop } from '../data/shuttleData';
 import {
   CalendarTileIcon,
   GaugeTileIcon,
@@ -112,6 +113,21 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
 
   const pickupMappedStop = pickupPlace.mappedStops[activeRouteId];
   const dropoffMappedStop = dropoffPlace.mappedStops[activeRouteId];
+
+  // Nearest-stop snapping: when a selected college/faculty has a known
+  // landmark coordinate, snap it to the closest stop of the active route's
+  // stop-to-stop progress list and surface the distance.
+  const pickupSnap = useMemo(() => {
+    const landmark = findLandmark(pickupPlace.id);
+    return landmark ? snapToNearestStop(landmark, activeRouteId, landmark.note) : null;
+  }, [pickupPlace.id, activeRouteId]);
+  const dropoffSnap = useMemo(() => {
+    const landmark = findLandmark(dropoffPlace.id);
+    return landmark ? snapToNearestStop(landmark, activeRouteId, landmark.note) : null;
+  }, [dropoffPlace.id, activeRouteId]);
+
+  const formatSnapDistance = (metres: number) =>
+    metres >= 1000 ? `${(metres / 1000).toFixed(1)} km` : `${Math.round(metres)} m`;
 
   const pickupStopIndex = Math.max(0, activeRoute.stops.indexOf(pickupMappedStop));
   const etaMinutes = calculateEtaMinutes(
@@ -581,6 +597,52 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
                   })}
                 </ol>
               </div>
+
+              {/* Closest-stop snapping notices for pick-up / drop-off places */}
+              {(pickupSnap || dropoffSnap) && (
+                <div className="pt-3 border-t border-[#E9ECEF] space-y-2" data-testid="closest-stop-notices">
+                  {pickupSnap && (
+                    <p
+                      data-testid="closest-stop-pickup"
+                      className={`text-xs font-semibold flex flex-wrap items-baseline gap-x-1.5 ${
+                        highContrast ? 'text-[#FFE033]' : 'text-[#1C3FAA]'
+                      }`}
+                    >
+                      <span aria-hidden="true">▲</span>
+                      <strong className="font-extrabold">{t.closestStopLabel}:</strong>
+                      <span>
+                        {pickupSnap.stopName} ({formatSnapDistance(pickupSnap.distanceMetres)}) —{' '}
+                        {pickupPlace.name}
+                      </span>
+                      {pickupSnap.note && (
+                        <span className="w-full text-[10px] font-bold opacity-80">
+                          ⚠ {t.closestStopOutlierNote}
+                        </span>
+                      )}
+                    </p>
+                  )}
+                  {dropoffSnap && (
+                    <p
+                      data-testid="closest-stop-dropoff"
+                      className={`text-xs font-semibold flex flex-wrap items-baseline gap-x-1.5 ${
+                        highContrast ? 'text-[#FFE033]' : 'text-[#1C3FAA]'
+                      }`}
+                    >
+                      <span aria-hidden="true">■</span>
+                      <strong className="font-extrabold">{t.closestStopLabel}:</strong>
+                      <span>
+                        {dropoffSnap.stopName} ({formatSnapDistance(dropoffSnap.distanceMetres)}) —{' '}
+                        {dropoffPlace.name}
+                      </span>
+                      {dropoffSnap.note && (
+                        <span className="w-full text-[10px] font-bold opacity-80">
+                          ⚠ {t.closestStopOutlierNote}
+                        </span>
+                      )}
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           </section>
 

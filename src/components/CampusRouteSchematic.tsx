@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Bus as BusIcon, ExternalLink, Map, Route } from 'lucide-react';
-import { getStopInfo } from '../data/shuttleData';
+import { Bus as BusIcon, ExternalLink, Map as MapIcon, Route } from 'lucide-react';
+import { getStopCoords, getStopInfo } from '../data/shuttleData';
 import { TRANSLATIONS } from '../data/translations';
 import type { CampusPlace, Language, RouteDefinition, RouteId } from '../types/shuttle';
 
@@ -24,9 +24,11 @@ const MY_MAPS_FULL_URL =
 /**
  * Campus map card with two modes:
  * - Map View (default): the Google My Maps embed as a background layer with
- *   an interactive simulated bus/stop overlay on top. The overlay positions
- *   are derived from the schedule/loop state, clearly labelled as an
- *   estimate — never read from the iframe.
+ *   an interactive simulated bus/stop overlay on top. Overlay markers are
+ *   projected from the exact WGS84 stop coordinates (STOP_COORDS) via a
+ *   mercator-ish linear fit of the active route's bounding box, so the
+ *   polyline follows the real geography; the overlay is clearly labelled as
+ *   a schedule-based estimate — never read from the iframe.
  * - Schematic View: the clean SVG transit-style diagram (fallback, kept via
  *   a compact toggle).
  *
@@ -49,22 +51,52 @@ export const CampusRouteSchematic: React.FC<CampusRouteSchematicProps> = ({
 
   const stopCount = route.stops.length;
 
-  // Even spacing of overlay marker positions along a closed loop, expressed
-  // in percentages of the card body. A fixed inset keeps every marker and its
-  // label safely inside the rounded container on any screen size.
-  const INSET = 15; // percent margin on each axis
+  // Project real lat/lng into percentage overlay coordinates. Longitude is
+  // scaled by cos(lat) so metres-per-percent stays roughly uniform, then the
+  // route's bounding box is fit to the inset-safe card area. Terminal stops
+  // share coordinates with their origins, so duplicate points get a small
+  // deterministic angular offset to keep both markers visible/tappable.
+  const INSET = 14; // percent margin on each axis
   const markerPos = useMemo(() => {
-    return route.stops.map((_, i) => {
-      // Angle around an ellipse; start at top-center, clockwise.
-      const angle = (i / Math.max(1, stopCount)) * Math.PI * 2 - Math.PI / 2;
-      const cx = 50 + (50 - INSET) * Math.cos(angle) * 1.25; // widen horizontally
-      const cy = 50 + (50 - INSET) * Math.sin(angle);
-      // Clamp so markers (and their 8px halo) never cross the card border.
-      const x = Math.min(Math.max(cx, INSET), 100 - INSET);
-      const y = Math.min(Math.max(cy, INSET), 100 - INSET);
-      return { x, y };
+    const coords = route.stops.map((s) => getStopCoords(s)).filter(
+      (c): c is { lat: number; lng: number } => c !== null,
+    );
+    if (coords.length === 0) {
+      return route.stops.map(() => ({ x: 50, y: 50 }));
+    }
+    const K = Math.cos((Math.PI / 180) * 1.465); // ~cos(route latitude)
+    const lngs = coords.map((c) => c.lng * K);
+    const lats = coords.map((c) => c.lat);
+    const minLng = Math.min(...lngs);
+    const maxLng = Math.max(...lngs);
+    const minLat = Math.min(...lats);
+    const maxLat = Math.max(...lats);
+    const spanLng = Math.max(maxLng - minLng, 1e-6);
+    const spanLat = Math.max(maxLat - minLat, 1e-6);
+
+    const seen = new Map<string, number>();
+    return route.stops.map((stop, i) => {
+      const c = getStopCoords(stop);
+      if (!c) return { x: 50, y: 50 };
+      // Nudge duplicates (e.g. FAB / FAB (Return)) apart deterministically.
+      const dup = seen.get(`${c.lat},${c.lng}`) ?? 0;
+      seen.set(`${c.lat},${c.lng}`, dup + 1);
+      const jitter = dup === 0 ? 0 : (dup % 2 === 1 ? 1 : -1) * Math.ceil(dup / 2) * 2.2;
+      const px = ((c.lng * K - minLng) / spanLng) * (100 - 2 * INSET) + INSET + jitter;
+      // SVG y grows downward: north (max lat) maps to the top.
+      const py = ((maxLat - c.lat) / spanLat) * (100 - 2 * INSET) + INSET - jitter;
+      return {
+        x: Math.min(Math.max(px, INSET), 100 - INSET),
+        y: Math.min(Math.max(py, INSET), 100 - INSET),
+      };
     });
-  }, [route.stops, stopCount]);
+  }, [route.stops]);
+
+  // Polyline through the projected stops, in route order (connected loop).
+  const routePolyline = useMemo(
+    () => markerPos.map((p) => `${p.x},${p.y}`).join(' '),
+    [markerPos],
+  );
 
   const isPickup = (stop: string) => stop === pickupStop;
   const isDropoff = (stop: string) => stop === dropoffStop;
@@ -146,7 +178,7 @@ export const CampusRouteSchematic: React.FC<CampusRouteSchematicProps> = ({
               data-testid="view-toggle-map"
               className={`min-h-[32px] px-2.5 py-1 rounded-md text-[10px] font-extrabold flex items-center gap-1 cursor-pointer ${viewMode === 'map' ? chipActive : chipIdle}`}
             >
-              <Map className="w-3 h-3" aria-hidden="true" />
+              <MapIcon className="w-3 h-3" aria-hidden="true" />
               <span>{t.schematicViewMap}</span>
             </button>
             <button
@@ -201,17 +233,18 @@ export const CampusRouteSchematic: React.FC<CampusRouteSchematicProps> = ({
             role="img"
             aria-label={`${t.schematicMapViewLabel}: ${route.name[language]}, ${t.currentStop}: ${route.stops[busIdx]}`}
           >
-            {/* Faint estimated loop line so markers read as a route */}
+            {/* Estimated route line through the real projected stop
+                coordinates — geographic shape, schedule-based overlay. */}
             <svg className="absolute inset-0 w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-              <ellipse
-                cx="50"
-                cy="50"
-                rx="43"
-                ry="35"
+              <polyline
+                points={routePolyline}
                 fill="none"
-                stroke={highContrast ? 'rgba(255,224,51,0.35)' : 'rgba(33,37,41,0.18)'}
-                strokeWidth="0.7"
+                stroke={highContrast ? 'rgba(255,224,51,0.55)' : 'rgba(59,91,219,0.55)'}
+                strokeWidth="0.8"
+                strokeLinejoin="round"
+                strokeLinecap="round"
                 strokeDasharray="2.5 1.5"
+                vectorEffect="non-scaling-stroke"
               />
             </svg>
 

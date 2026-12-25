@@ -4,8 +4,12 @@ import {
   CAMPUS_PLACES,
   ROUTES,
   createInitialManifest,
+  distanceMetres,
+  findLandmark,
   getRouteStops,
+  getStopCoords,
   getStopInfo,
+  snapToNearestStop,
 } from '../data/shuttleData';
 import {
   advanceBusStop,
@@ -171,19 +175,115 @@ test('loadSharedShuttleState restores persisted Rider and Driver actions safely'
 
 
 
-test('FCSIT and FENG map to their own distinct stops, not FAB', () => {
+test('FCSIT snaps to its distinct nearest stop, not FAB', () => {
   const fcsit = CAMPUS_PLACES.find((p) => p.id === 'fcsit');
-  const feng = CAMPUS_PLACES.find((p) => p.id === 'feng');
-  assert.ok(fcsit && feng);
-  assert.equal(fcsit.mappedStops.route1, 'FCSIT');
-  assert.equal(fcsit.mappedStops.route2, 'FCSIT');
-  assert.equal(feng.mappedStops.route1, 'FENG');
-  assert.equal(feng.mappedStops.route2, 'FENG');
-  assert.notEqual(fcsit.mappedStops.route1, feng.mappedStops.route1);
-  assert.ok(ROUTES.route1.stops.includes('FCSIT'));
-  assert.ok(ROUTES.route1.stops.includes('FENG'));
-  assert.ok(ROUTES.route2.stops.includes('FCSIT'));
-  assert.ok(ROUTES.route2.stops.includes('FENG'));
+  assert.ok(fcsit);
+  // Landmark-based snapping: FCSIT's coordinate sits nearest FSTS on the
+  // Route 1 loop (~195m) — a faculty stop, never FAB.
+  const fcsitLandmark = findLandmark('fcsit');
+  assert.ok(fcsitLandmark);
+  const fcsitSnap = snapToNearestStop(fcsitLandmark, 'route1');
+  assert.ok(fcsitSnap);
+  assert.notEqual(fcsitSnap.stopName, 'FAB');
+  assert.equal(fcsitSnap.stopName, 'FSTS');
+  assert.ok(fcsitSnap.distanceMetres < 300);
+  // FENG has no landmark entry: findLandmark returns null rather than guessing.
+  assert.equal(findLandmark('feng'), null);
+  // Place mappedStops remain valid stop names on both routes.
+  for (const place of CAMPUS_PLACES) {
+    for (const routeId of ['route1', 'route2'] as const) {
+      assert.ok(
+        ROUTES[routeId].stops.includes(place.mappedStops[routeId]),
+        `${place.id} -> ${place.mappedStops[routeId]} missing on ${routeId}`,
+      );
+    }
+  }
+});
+
+test('exact stop coordinates and route sequences match the specification', () => {
+  assert.equal(ROUTES.route1.stops.length, 11);
+  assert.equal(ROUTES.route2.stops.length, 9);
+  assert.deepEqual(ROUTES.route1.stops, [
+    'Pusat Info',
+    'FAB',
+    'Perhentian Bas Allamanda',
+    'Perhentian Bas Dahlia',
+    'FSTS',
+    'BHEPA',
+    'Perhentian Lake View',
+    'Perhentian Bas Cempaka',
+    'BRC Bus Stop',
+    'FAB (Return)',
+    'Pusat Info (Terminal)',
+  ]);
+  assert.deepEqual(ROUTES.route2.stops, [
+    'Rafflesia Bus Stop',
+    'Asma Cake House',
+    'Pusat Info',
+    'Perhentian Bas Dahlia',
+    'FSTS',
+    'BHEPA',
+    'Perhentian Lake View',
+    'Perhentian Bas Cempaka',
+    'Rafflesia Bus Stop (Return)',
+  ]);
+  // Every stop on both routes has exact coordinates registered.
+  for (const routeId of ['route1', 'route2'] as const) {
+    for (const stop of ROUTES[routeId].stops) {
+      assert.ok(getStopCoords(stop), `missing coordinates for ${stop}`);
+    }
+  }
+  // Terminal/return stops share their origin coordinates exactly.
+  assert.deepEqual(
+    getStopCoords('FAB (Return)'),
+    getStopCoords('FAB'),
+  );
+  assert.deepEqual(
+    getStopCoords('Pusat Info (Terminal)'),
+    getStopCoords('Pusat Info'),
+  );
+  assert.deepEqual(
+    getStopCoords('Rafflesia Bus Stop (Return)'),
+    getStopCoords('Rafflesia Bus Stop'),
+  );
+  // Route 2 stops 4–8 share Route 1 stops 4–8 coordinates.
+  for (let i = 3; i <= 7; i++) {
+    assert.deepEqual(getStopCoords(ROUTES.route2.stops[i]), getStopCoords(ROUTES.route1.stops[i]));
+  }
+});
+
+test('nearest-stop snapping matches landmark geography', () => {
+  // Cempaka college snaps to the Cempaka stop (a few metres away).
+  const cempaka = snapToNearestStop(findLandmark('cempaka')!, 'route1');
+  assert.ok(cempaka);
+  assert.equal(cempaka.stopName, 'Perhentian Bas Cempaka');
+  assert.ok(cempaka.distanceMetres < 100, `expected <100m, got ${cempaka.distanceMetres}`);
+
+  // FEB snaps to Lake View (~86m — closest on the loop).
+  const feb = snapToNearestStop(findLandmark('feb')!, 'route1');
+  assert.ok(feb);
+  assert.equal(feb.stopName, 'Perhentian Lake View');
+  assert.ok(feb.distanceMetres < 150);
+
+  // TAZ snaps to the BRC Bus Stop (~246m).
+  const taz = snapToNearestStop(findLandmark('taz')!, 'route1');
+  assert.ok(taz);
+  assert.equal(taz.stopName, 'BRC Bus Stop');
+
+  // Seroja College is flagged as an outlier with a note.
+  const seroja = findLandmark('seroja');
+  assert.ok(seroja?.note, 'seroja landmark must carry an outlier note');
+  const serojaSnap = snapToNearestStop(seroja!, 'route1', seroja?.note);
+  assert.ok(serojaSnap?.note);
+
+  // distanceMetres is a sane haversine: known pair FAB<->Pusat Info ~1.1km.
+  const fab = getStopCoords('FAB')!;
+  const pusat = getStopCoords('Pusat Info')!;
+  const d = distanceMetres(fab, pusat);
+  assert.ok(d > 1000 && d < 1300, `FAB<->Pusat Info distance unexpected: ${d}m`);
+
+  // Zero distance for identical points.
+  assert.equal(distanceMetres(fab, fab), 0);
 });
 
 test('shared stops list keeps rider and driver views in sync with the schematic', () => {

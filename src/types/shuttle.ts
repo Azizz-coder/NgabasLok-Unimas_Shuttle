@@ -39,6 +39,20 @@ export interface CampusPlace {
   mappedStops: Record<RouteId, string>;
 }
 
+/** WGS84 latitude/longitude in decimal degrees. */
+export interface LatLng {
+  lat: number;
+  lng: number;
+}
+
+/** A named campus landmark used for nearest-stop snapping. */
+export interface CampusLandmark extends LatLng {
+  id: string;
+  name: string;
+  /** Optional free-text note; used to flag outliers like Seroja. */
+  note?: string;
+}
+
 export interface StopManifestEntry {
   boarding: number;
   dropOff: number;
