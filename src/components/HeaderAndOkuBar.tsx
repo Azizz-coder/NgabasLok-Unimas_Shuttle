@@ -2,7 +2,9 @@ import React from 'react';
 import { Volume2, VolumeX, Eye, Contrast, Bus, UserCheck } from 'lucide-react';
 import { TRANSLATIONS } from '../data/translations';
 import type { Language, RiderTab, ViewMode } from '../types/shuttle';
+import type { ThemeId } from '../utils/themeStore';
 import { NgabasLokPinTile } from './UnimasIcons';
+import { ThemeSwitcher } from './ThemeSwitcher';
 
 interface HeaderAndOkuBarProps {
   language: Language;
@@ -17,6 +19,8 @@ interface HeaderAndOkuBarProps {
   onToggleTts: () => void;
   deafVisualAlert: boolean;
   onToggleDeafVisualAlert: () => void;
+  theme: ThemeId;
+  onThemeChange: (theme: ThemeId) => void;
 }
 
 const LANGUAGES: Language[] = ['EN', 'BM', 'Sarawak', 'AR', 'ZH'];
@@ -34,6 +38,8 @@ export const HeaderAndOkuBar: React.FC<HeaderAndOkuBarProps> = ({
   onToggleTts,
   deafVisualAlert,
   onToggleDeafVisualAlert,
+  theme,
+  onThemeChange,
 }) => {
   const t = TRANSLATIONS[language];
 
@@ -65,7 +71,7 @@ export const HeaderAndOkuBar: React.FC<HeaderAndOkuBarProps> = ({
             </div>
           </div>
 
-          {/* Language Pill Switcher + Rider/Driver View Switcher */}
+          {/* Language Pill Switcher + Theme Switcher + Rider/Driver View Switcher */}
           <div className="flex flex-wrap items-center gap-2">
             <div
               role="group"
@@ -100,6 +106,13 @@ export const HeaderAndOkuBar: React.FC<HeaderAndOkuBarProps> = ({
                 );
               })}
             </div>
+
+            {/* Theme Switcher (persistent, localStorage-backed) */}
+            <ThemeSwitcher
+              language={language}
+              theme={theme}
+              onThemeChange={onThemeChange}
+            />
 
             {/* Segmented Toggle: Rider View | Driver View */}
             <div

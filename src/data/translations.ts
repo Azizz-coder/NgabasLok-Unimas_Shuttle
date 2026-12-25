@@ -60,6 +60,12 @@ export interface CopyBundle {
   schematicOverlayNote: string;
   schematicMapViewLabel: string;
   schematicNextStopLabel: string;
+  themeSwitcherLabel: string;
+  themeNameLight: string;
+  themeNameDark: string;
+  themeNameSpacy: string;
+  themeNameCyberpunk: string;
+  themeNameBotanical: string;
   stopRequestTitle: string;
   originLabel: string;
   destinationLabel: string;
@@ -229,6 +235,12 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     schematicOverlayNote: 'Overlay is estimated from the schedule — not read from the map.',
     schematicMapViewLabel: 'Simulated bus position overlay (schedule-based)',
     schematicNextStopLabel: 'Next stop',
+    themeSwitcherLabel: 'Theme',
+    themeNameLight: 'Light',
+    themeNameDark: 'Dark',
+    themeNameSpacy: 'Spacy',
+    themeNameCyberpunk: 'Cyberpunk',
+    themeNameBotanical: 'Botanical',
     stopRequestTitle: 'Pick-Up & Drop-Off Stop Request',
     originLabel: 'Origin (Pick-Up)',
     destinationLabel: 'Destination (Drop-Off)',
@@ -399,6 +411,12 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     schematicOverlayNote: 'Tindanan atas adalah anggaran jadual — bukan dibaca dari peta.',
     schematicMapViewLabel: 'Tindanan posisi bas simulasi (berdasarkan jadual)',
     schematicNextStopLabel: 'Hentian seterusnya',
+    themeSwitcherLabel: 'Tema',
+    themeNameLight: 'Cerah',
+    themeNameDark: 'Gelap',
+    themeNameSpacy: 'Spacy',
+    themeNameCyberpunk: 'Cyberpunk',
+    themeNameBotanical: 'Botani',
     stopRequestTitle: 'Permintaan Hentian Naik & Turun',
     originLabel: 'Asal (Naik)',
     destinationLabel: 'Destinasi (Turun)',
@@ -569,6 +587,12 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     schematicOverlayNote: 'Tindanan tok anggaran ikut jadual — sik dibaca ari peta.',
     schematicMapViewLabel: 'Tindanan posisi bas simulasi (ikut jadual)',
     schematicNextStopLabel: 'Hentian seterusnya',
+    themeSwitcherLabel: 'Tema',
+    themeNameLight: 'Cerah',
+    themeNameDark: 'Gelap',
+    themeNameSpacy: 'Spacy',
+    themeNameCyberpunk: 'Cyberpunk',
+    themeNameBotanical: 'Botani',
     stopRequestTitle: 'Pilih Tempat Naik & Tempat Turun',
     originLabel: 'Dari Sini (Naik)',
     destinationLabel: 'Mok Turun Sitok',
@@ -739,6 +763,12 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     schematicOverlayNote: 'الطبقة العلوية تقدير حسب الجدول — لا تُقرأ من الخريطة.',
     schematicMapViewLabel: 'طبقة موضع الحافلة المحاكى (حسب الجدول)',
     schematicNextStopLabel: 'المحطة التالية',
+    themeSwitcherLabel: 'السمة',
+    themeNameLight: 'فاتح',
+    themeNameDark: 'داكن',
+    themeNameSpacy: 'فضائي',
+    themeNameCyberpunk: 'سايبربانك',
+    themeNameBotanical: 'نباتي',
     stopRequestTitle: 'طلب محطة الصعود والنزول',
     originLabel: 'نقطة الانطلاق (الصعود)',
     destinationLabel: 'الوجهة (النزول)',
@@ -908,6 +938,12 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     schematicOverlayNote: '覆盖层基于班次预估——并非从地图读取。',
     schematicMapViewLabel: '模拟校巴位置覆盖层（基于班次）',
     schematicNextStopLabel: '下一站',
+    themeSwitcherLabel: '主题',
+    themeNameLight: '浅色',
+    themeNameDark: '深色',
+    themeNameSpacy: '星际',
+    themeNameCyberpunk: '赛博朋克',
+    themeNameBotanical: '植物园',
     stopRequestTitle: '上下车站点预约',
     originLabel: '起点（上车）',
     destinationLabel: '终点（下车）',

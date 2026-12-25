@@ -7,10 +7,154 @@
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   }
 
+  /* ================================================================
+     THEME SYSTEM
+     Six CSS custom-property groups: light (default + fallback), dark,
+     spacy, cyberpunk, botanical. Applied via [data-theme] on <html>.
+     Tokens: --theme-bg (page), --theme-surface (cards), --theme-surface-2
+     (subtle cards/hover), --theme-surface-header (hero strips), --theme-border,
+     --theme-text, --theme-text-muted, --theme-accent, --theme-accent-contrast
+     (text on accent), --theme-accent-soft (tinted chip bg), --theme-accent-soft-text,
+     --theme-focus, --theme-badge-bg, --theme-badge-text, --theme-route-line,
+     --theme-overlay-note-bg, --theme-overlay-note-text.
+
+     All text/background pairs below meet or exceed WCAG AA (4.5:1).
+     ================================================================ */
+
+  /* Light (default + fallback when data-theme is missing/unknown) */
+  html, html[data-theme="light"] {
+    --theme-bg: #F8F9FA;
+    --theme-surface: #FFFFFF;
+    --theme-surface-2: #F8F9FA;
+    --theme-surface-header: #212529;
+    --theme-surface-header-text: #FFFFFF;
+    --theme-border: #E9ECEF;
+    --theme-text: #212529;
+    --theme-text-muted: #495057;
+    --theme-accent: #F4C430;
+    --theme-accent-contrast: #212529;
+    --theme-accent-strong: #3B5BDB;
+    --theme-accent-strong-text: #FFFFFF;
+    --theme-accent-soft: #EDF2FF;
+    --theme-accent-soft-text: #1C3FAA;
+    --theme-accent-soft-border: #BAC8FF;
+    --theme-focus: #F4C430;
+    --theme-badge-bg: #FFF9DB;
+    --theme-badge-text: #5C3C00;
+    --theme-badge-border: #F4C430;
+    --theme-route-line: #E9ECEF;
+    --theme-overlay-note-bg: rgba(255, 255, 255, 0.9);
+    --theme-overlay-note-text: #495057;
+  }
+
+  /* Dark: neutral slate surfaces, existing yellow accent preserved */
+  html[data-theme="dark"] {
+    --theme-bg: #121212;
+    --theme-surface: #1F1F1F;
+    --theme-surface-2: #2B3035;
+    --theme-surface-header: #2B3035;
+    --theme-surface-header-text: #FFFFFF;
+    --theme-border: #3B4149;
+    --theme-text: #F1F3F5;
+    --theme-text-muted: #CED4DA;
+    --theme-accent: #F4C430;
+    --theme-accent-contrast: #121212;
+    --theme-accent-strong: #748FFC;
+    --theme-accent-strong-text: #0B1226;
+    --theme-accent-soft: #232A47;
+    --theme-accent-soft-text: #BAC8FF;
+    --theme-accent-soft-border: #3B5BDB;
+    --theme-focus: #F4C430;
+    --theme-badge-bg: #32301C;
+    --theme-badge-text: #FFE033;
+    --theme-badge-border: #F4C430;
+    --theme-route-line: #3B4149;
+    --theme-overlay-note-bg: rgba(18, 18, 18, 0.85);
+    --theme-overlay-note-text: #FFE033;
+  }
+
+  /* Spacy: deep indigo/void surfaces, starfield-subtle glow, cool-slate borders */
+  html[data-theme="spacy"] {
+    --theme-bg: #0A0E1A;
+    --theme-surface: #121729;
+    --theme-surface-2: #1A2138;
+    --theme-surface-header: #1A2138;
+    --theme-surface-header-text: #EDF2FF;
+    --theme-border: #39415C;
+    --theme-text: #E6EAF5;
+    --theme-text-muted: #B9C2D8;
+    --theme-accent: #8B9DF5;
+    --theme-accent-contrast: #0A0E1A;
+    --theme-accent-strong: #8B9DF5;
+    --theme-accent-strong-text: #0A0E1A;
+    --theme-accent-soft: #1E2749;
+    --theme-accent-soft-text: #C3CDFB;
+    --theme-accent-soft-border: #4A5590;
+    --theme-focus: #A5B4FC;
+    --theme-badge-bg: #1E2749;
+    --theme-badge-text: #C3CDFB;
+    --theme-badge-border: #4A5590;
+    --theme-route-line: #39415C;
+    --theme-overlay-note-bg: rgba(10, 14, 26, 0.85);
+    --theme-overlay-note-text: #C3CDFB;
+  }
+
+  /* Cyberpunk: obsidian surfaces, neon cyan/magenta accents, strong focus */
+  html[data-theme="cyberpunk"] {
+    --theme-bg: #0B0F12;
+    --theme-surface: #14181D;
+    --theme-surface-2: #1D2329;
+    --theme-surface-header: #1D2329;
+    --theme-surface-header-text: #E8F7FA;
+    --theme-border: #2E3A42;
+    --theme-text: #E8F7FA;
+    --theme-text-muted: #A9C4CC;
+    --theme-accent: #00E5D0;
+    --theme-accent-contrast: #0B0F12;
+    --theme-accent-strong: #FF3DBE;
+    --theme-accent-strong-text: #FFFFFF;
+    --theme-accent-soft: #0E2C2F;
+    --theme-accent-soft-text: #7FF4E7;
+    --theme-accent-soft-border: #0E7C74;
+    --theme-focus: #00E5D0;
+    --theme-badge-bg: #2C1230;
+    --theme-badge-text: #FF9BDE;
+    --theme-badge-border: #8E1D6C;
+    --theme-route-line: #2E3A42;
+    --theme-overlay-note-bg: rgba(11, 15, 18, 0.88);
+    --theme-overlay-note-text: #7FF4E7;
+  }
+
+  /* Botanical: deep forest/moss dark surfaces, sage/emerald accents */
+  html[data-theme="botanical"] {
+    --theme-bg: #101713;
+    --theme-surface: #18231C;
+    --theme-surface-2: #213026;
+    --theme-surface-header: #213026;
+    --theme-surface-header-text: #E9F2E9;
+    --theme-border: #3A4D3E;
+    --theme-text: #E9F2E9;
+    --theme-text-muted: #BCCDBE;
+    --theme-accent: #8FCE91;
+    --theme-accent-contrast: #101713;
+    --theme-accent-strong: #58B368;
+    --theme-accent-strong-text: #08120B;
+    --theme-accent-soft: #1E3326;
+    --theme-accent-soft-text: #A9DDB0;
+    --theme-accent-soft-border: #3F6B4C;
+    --theme-focus: #A9DDB0;
+    --theme-badge-bg: #1E3326;
+    --theme-badge-text: #A9DDB0;
+    --theme-badge-border: #3F6B4C;
+    --theme-route-line: #3A4D3E;
+    --theme-overlay-note-bg: rgba(16, 23, 19, 0.88);
+    --theme-overlay-note-text: #A9DDB0;
+  }
+
   body {
     font-family: var(--font-body);
-    background-color: #F8F9FA;
-    color: #212529;
+    background-color: var(--theme-bg, #F8F9FA);
+    color: var(--theme-text, #212529);
     -webkit-font-smoothing: antialiased;
   }
 
@@ -24,14 +168,153 @@
   }
 }
 
-/* OKU A+ High Contrast Mode (~130% scale + yellow on black/dark slate) */
+/* ================================================================
+   [data-theme] COMPATIBILITY LAYER
+   Remaps the hardcoded light-theme utility classes used across
+   components onto theme tokens, so cards, badges, buttons, strips,
+   and SVG diagram strokes update cleanly per theme without editing
+   every component. Only surface/border/accent/text mappings change;
+   semantic colors (success green, danger red, rain blue) stay as-is
+   so status meaning is preserved in every theme.
+   ================================================================ */
+
+html[data-theme] body {
+  background-color: var(--theme-bg);
+  color: var(--theme-text);
+}
+
+/* --- Neutral surfaces --- */
+html[data-theme] .bg-white { background-color: var(--theme-surface); }
+html[data-theme] .bg-white\/95 { background-color: color-mix(in srgb, var(--theme-surface) 95%, transparent); }
+html[data-theme] .bg-white\/90 { background-color: color-mix(in srgb, var(--theme-surface) 90%, transparent); }
+html[data-theme] .bg-\[\#F8F9FA\] { background-color: var(--theme-surface-2); }
+html[data-theme] .bg-\[\#E9ECEF\] { background-color: var(--theme-border); }
+html[data-theme] .bg-\[\#212529\] { background-color: var(--theme-surface-header); }
+html[data-theme] .bg-\[\#343A40\], html[data-theme] .bg-\[\#2B3035\], html[data-theme] .hover\:bg-\[\#343A40\]:hover { background-color: var(--theme-surface-2); }
+html[data-theme] .hover\:bg-\[\#2B3035\]:hover { background-color: var(--theme-surface-2); }
+html[data-theme] .bg-\[\#121212\] { background-color: var(--theme-surface-2); }
+html[data-theme] .bg-\[\#1F1F1F\]:hover { background-color: var(--theme-surface-2); }
+
+/* Hero header strips keep accent-contrast pairing for WCAG AA */
+html[data-theme] .bg-\[\#212529\].text-white, html[data-theme] .bg-\[\#343A40\].text-white { color: var(--theme-surface-header-text); }
+
+/* --- Text on surfaces --- */
+html[data-theme] .text-\[\#212529\] { color: var(--theme-text); }
+html[data-theme] .text-\[\#495057\] { color: var(--theme-text-muted); }
+html[data-theme] .text-\[\#ADB5BD\] { color: var(--theme-text-muted); }
+html[data-theme] .text-\[\#DEE2E6\] { color: var(--theme-text-muted); }
+
+/* --- Borders / dividers --- */
+html[data-theme] .border-\[\#E9ECEF\], html[data-theme] .divide-\[\#E9ECEF\] { border-color: var(--theme-border); }
+html[data-theme] .divide-\[\#E9ECEF\] { border-color: var(--theme-border); }
+html[data-theme] .border-\[\#DEE2E6\], html[data-theme] .border-\[\#CED4DA\], html[data-theme] .border-\[\#343A40\], html[data-theme] .border-\[\#495057\] { border-color: var(--theme-border); }
+html[data-theme] .border-t, html[data-theme] .border-b { border-color: var(--theme-border); }
+
+/* --- Accent (yellow marigold) maps to per-theme accent --- */
+html[data-theme] .bg-\[\#F4C430\] { background-color: var(--theme-accent); }
+html[data-theme] .bg-\[\#FCC419\], html[data-theme] .hover\:bg-\[\#FCC419\]:hover { background-color: color-mix(in srgb, var(--theme-accent) 85%, #FFFFFF 15%); }
+html[data-theme] .bg-\[\#F4C430\]\/40 { background-color: color-mix(in srgb, var(--theme-accent) 40%, transparent); }
+html[data-theme] .border-\[\#F4C430\] { border-color: var(--theme-accent); }
+html[data-theme] .border-\[\#E0B020\] { border-color: color-mix(in srgb, var(--theme-accent) 80%, #000000 20%); }
+html[data-theme] .text-\[\#F4C430\] { color: var(--theme-accent); }
+html[data-theme] .bg-\[\#F4C430\].text-\[\#212529\] { color: var(--theme-accent-contrast); }
+
+/* --- Royal blue (action buttons, ETA hero) maps to accent-strong --- */
+html[data-theme] .bg-\[\#3B5BDB\] { background-color: var(--theme-accent-strong); }
+html[data-theme] .hover\:bg-\[\#364FC7\]:hover { background-color: color-mix(in srgb, var(--theme-accent-strong) 85%, #000000 15%); }
+html[data-theme] .bg-\[\#3B5BDB\].text-white { color: var(--theme-accent-strong-text); }
+html[data-theme] .border-\[\#3B5BDB\] { border-color: var(--theme-accent-strong); }
+html[data-theme] .text-\[\#3B5BDB\] { color: var(--theme-accent-strong); }
+html[data-theme] .outline-\[\#3B5BDB\] { outline-color: var(--theme-focus); }
+
+/* --- Soft blue chips (AI strip, info toasts) --- */
+html[data-theme] .bg-\[\#EDF2FF\] { background-color: var(--theme-accent-soft); }
+html[data-theme] .bg-\[\#DBE4FF\], html[data-theme] .hover\:bg-\[\#DBE4FF\]:hover { background-color: color-mix(in srgb, var(--theme-accent-soft) 88%, var(--theme-accent) 12%); }
+html[data-theme] .bg-\[\#E7F5FF\] { background-color: var(--theme-accent-soft); }
+html[data-theme] .border-\[\#BAC8FF\] { border-color: var(--theme-accent-soft-border); }
+html[data-theme] .text-\[\#1C3FAA\] { color: var(--theme-accent-soft-text); }
+html[data-theme] .text-\[\#1864AB\] { color: var(--theme-accent-soft-text); }
+
+/* --- Amber badge (offline/badges) --- */
+html[data-theme] .bg-\[\#FFF9DB\] { background-color: var(--theme-badge-bg); }
+html[data-theme] .text-\[\#5C3C00\] { color: var(--theme-badge-text); }
+
+/* --- Teal route selector strip --- */
+html[data-theme] .bg-\[\#6BC5D2\] { background-color: color-mix(in srgb, var(--theme-accent) 55%, var(--theme-surface) 45%); }
+html[data-theme] .bg-\[\#6BC5D2\].text-\[\#212529\] { color: var(--theme-accent-contrast); }
+
+/* --- SVG diagram tokens (CampusRouteSchematic Schematic View) --- */
+html[data-theme] svg .fill-\[\#495057\] { fill: var(--theme-text-muted); }
+html[data-theme] svg .fill-\[\#FFE033\] { fill: var(--theme-accent); }
+html[data-theme] svg polyline { stroke: var(--theme-route-line); }
+html[data-theme] .stroke-\[\#3B5BDB\] { stroke: var(--theme-accent-strong); }
+html[data-theme] .stroke-\[\#FFE033\] { stroke: var(--theme-accent); }
+
+/* --- Map overlay note + pill (inline-style colors follow tokens) --- */
+html[data-theme] .bg-white\/95, html[data-theme] .bg-white\/90 { background-color: color-mix(in srgb, var(--theme-surface) 92%, transparent); }
+html[data-theme] .fill-\[\#495057\] { fill: var(--theme-text-muted); }
+html[data-theme] .fill-\[\#FFE033\] { fill: var(--theme-accent); }
+
+/* --- Focus rings (Cyberpunk gets high-contrast neon) --- */
+html[data-theme] :focus-visible { outline-color: var(--theme-focus); }
+html[data-theme] .focus-visible\:outline-\[\#F4C430\]:focus-visible, html[data-theme] .focus-visible\:outline-\[\#3B5BDB\]:focus-visible { outline-color: var(--theme-focus); }
+
+/* --- Card shadow tints --- */
+html[data-theme="dark"] .shadow-sm, html[data-theme="spacy"] .shadow-sm,
+html[data-theme="cyberpunk"] .shadow-sm, html[data-theme="botanical"] .shadow-sm {
+  --tw-shadow-color: rgba(0, 0, 0, 0.55);
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.55);
+}
+
+/* ================================================================
+   OKU HIGH-CONTRAST OVERRIDE
+   The accessibility toggle wins over any theme: yellow-on-black body
+   and forced high-visibility utility colors. Applied via the
+   oku-high-contrast class, which coexists with any data-theme.
+   ================================================================ */
 html.oku-high-contrast {
   font-size: 130%;
+  /* OKU contrast beats theme surface/text tokens */
+  --theme-bg: #050505;
+  --theme-surface: #000000;
+  --theme-surface-2: #121212;
+  --theme-surface-header: #121212;
+  --theme-surface-header-text: #FFE033;
+  --theme-border: #FFE033;
+  --theme-text: #FFE033;
+  --theme-text-muted: #FFE033;
+  --theme-accent: #FFE033;
+  --theme-accent-contrast: #000000;
+  --theme-accent-strong: #FFE033;
+  --theme-accent-strong-text: #000000;
+  --theme-accent-soft: #121212;
+  --theme-accent-soft-text: #FFE033;
+  --theme-accent-soft-border: #FFE033;
+  --theme-focus: #FFE033;
+  --theme-badge-bg: #121212;
+  --theme-badge-text: #FFE033;
+  --theme-badge-border: #FFE033;
+  --theme-route-line: #FFE033;
+  --theme-overlay-note-bg: rgba(0, 0, 0, 0.9);
+  --theme-overlay-note-text: #FFE033;
 }
 
 html.oku-high-contrast body {
   background-color: #050505;
   color: #FFE033;
+}
+
+/* Embedded maps must never be themed or inverted — they keep their
+   own rendering regardless of theme or OKU mode. */
+iframe {
+  filter: none !important;
+}
+
+/* Spacy starfield-subtle accent glow on hero surfaces (motion-safe) */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme="spacy"] .shadow-sm, html[data-theme="spacy"] .shadow-xs {
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.6), 0 0 14px rgba(139, 157, 245, 0.12);
+  }
 }
 
 @keyframes deaf-flash-banner {

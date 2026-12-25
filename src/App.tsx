@@ -19,6 +19,7 @@ import type {
 } from './types/shuttle';
 import { playArrivalChime, speakText, stopSpeaking, unlockAudio } from './utils/audioAndSpeech';
 import { readRouteCache, refreshRouteCache } from './utils/offlineCache';
+import { applyTheme, getInitialTheme, type ThemeId } from './utils/themeStore';
 import {
   advanceBusStop,
   buildActiveOkuAlerts,
@@ -51,6 +52,16 @@ export default function App() {
   const [viewMode, setViewMode] = useState<ViewMode>('rider');
   const [riderTab, setRiderTab] = useState<RiderTab>('live');
   const [riderRole, setRiderRole] = useState<RiderRole>('student');
+
+  // Persistent theme: [data-theme] on <html>, stored in localStorage.
+  // Light is the default and fallback; OKU high-contrast keeps its own
+  // override layer independent of the selected theme.
+  const [theme, setTheme] = useState<ThemeId>(() => getInitialTheme());
+
+  const handleThemeChange = (next: ThemeId) => {
+    setTheme(next);
+    applyTheme(next);
+  };
 
   // OKU Accessibility Controls (auto-activates when ?voice=1 is present)
   const [highContrast, setHighContrast] = useState(false);
@@ -156,7 +167,13 @@ export default function App() {
     routeId: 'route1',
   });
 
-  // Sync High Contrast & RTL direction on <html>
+  // Sync High Contrast & RTL direction on <html>. data-theme is applied on
+  // mount and on change; oku-high-contrast remains an independent class that
+  // overrides theme tokens for accessibility.
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
+
   useEffect(() => {
     const root = document.documentElement;
     if (highContrast) {
@@ -466,6 +483,8 @@ export default function App() {
         onToggleTts={handleToggleTts}
         deafVisualAlert={deafVisualAlert}
         onToggleDeafVisualAlert={() => setDeafVisualAlert((prev) => !prev)}
+        theme={theme}
+        onThemeChange={handleThemeChange}
       />
 
       <main className="max-w-6xl mx-auto px-3 sm:px-6 py-5">
