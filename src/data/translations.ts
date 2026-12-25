@@ -55,6 +55,11 @@ export interface CopyBundle {
   driverSimulateLoop: string;
   driverSimulatePlaying: string;
   driverSimulateHint: string;
+  schematicViewMap: string;
+  schematicViewDiagram: string;
+  schematicOverlayNote: string;
+  schematicMapViewLabel: string;
+  schematicNextStopLabel: string;
   stopRequestTitle: string;
   originLabel: string;
   destinationLabel: string;
@@ -219,6 +224,11 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     driverSimulateLoop: 'Simulate Loop',
     driverSimulatePlaying: 'Simulating Loop',
     driverSimulateHint: 'Auto-advances the bus around the active route.',
+    schematicViewMap: 'Map View',
+    schematicViewDiagram: 'Schematic View',
+    schematicOverlayNote: 'Overlay is estimated from the schedule — not read from the map.',
+    schematicMapViewLabel: 'Simulated bus position overlay (schedule-based)',
+    schematicNextStopLabel: 'Next stop',
     stopRequestTitle: 'Pick-Up & Drop-Off Stop Request',
     originLabel: 'Origin (Pick-Up)',
     destinationLabel: 'Destination (Drop-Off)',
@@ -384,6 +394,11 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     driverSimulateLoop: 'Simulasi Pusingan',
     driverSimulatePlaying: 'Menjalankan Simulasi',
     driverSimulateHint: 'Bas bergerak automatik mengelilingi laluan aktif.',
+    schematicViewMap: 'Peta',
+    schematicViewDiagram: 'Skema',
+    schematicOverlayNote: 'Tindanan atas adalah anggaran jadual — bukan dibaca dari peta.',
+    schematicMapViewLabel: 'Tindanan posisi bas simulasi (berdasarkan jadual)',
+    schematicNextStopLabel: 'Hentian seterusnya',
     stopRequestTitle: 'Permintaan Hentian Naik & Turun',
     originLabel: 'Asal (Naik)',
     destinationLabel: 'Destinasi (Turun)',
@@ -549,6 +564,11 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     driverSimulateLoop: 'Simulasi Pusingan',
     driverSimulatePlaying: 'Simulasi Jalan',
     driverSimulateHint: 'Bas gerak sendiri pusing laluan aktif.',
+    schematicViewMap: 'Peta',
+    schematicViewDiagram: 'Skema',
+    schematicOverlayNote: 'Tindanan tok anggaran ikut jadual — sik dibaca ari peta.',
+    schematicMapViewLabel: 'Tindanan posisi bas simulasi (ikut jadual)',
+    schematicNextStopLabel: 'Hentian seterusnya',
     stopRequestTitle: 'Pilih Tempat Naik & Tempat Turun',
     originLabel: 'Dari Sini (Naik)',
     destinationLabel: 'Mok Turun Sitok',
@@ -714,6 +734,11 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     driverSimulateLoop: 'محاكاة الدورة',
     driverSimulatePlaying: 'المحاكاة قيد التشغيل',
     driverSimulateHint: 'تتقدم الحافلة تلقائياً حول المسار النشط.',
+    schematicViewMap: 'الخريطة',
+    schematicViewDiagram: 'المخطط',
+    schematicOverlayNote: 'الطبقة العلوية تقدير حسب الجدول — لا تُقرأ من الخريطة.',
+    schematicMapViewLabel: 'طبقة موضع الحافلة المحاكى (حسب الجدول)',
+    schematicNextStopLabel: 'المحطة التالية',
     stopRequestTitle: 'طلب محطة الصعود والنزول',
     originLabel: 'نقطة الانطلاق (الصعود)',
     destinationLabel: 'الوجهة (النزول)',
@@ -878,6 +903,11 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     driverSimulateLoop: '模拟环线行驶',
     driverSimulatePlaying: '模拟行驶中',
     driverSimulateHint: '校巴沿当前路线自动前进。',
+    schematicViewMap: '地图视图',
+    schematicViewDiagram: '示意图视图',
+    schematicOverlayNote: '覆盖层基于班次预估——并非从地图读取。',
+    schematicMapViewLabel: '模拟校巴位置覆盖层（基于班次）',
+    schematicNextStopLabel: '下一站',
     stopRequestTitle: '上下车站点预约',
     originLabel: '起点（上车）',
     destinationLabel: '终点（下车）',
