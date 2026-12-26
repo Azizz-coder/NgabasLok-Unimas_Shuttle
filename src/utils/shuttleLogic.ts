@@ -184,6 +184,62 @@ export function shouldAutoEnableVoice(search: string): boolean {
   }
 }
 
+/**
+ * Lightweight gibberish/off-topic guard for the shuttle AI helper. Flags
+ * random keyboard mash, very short noise, and messages that carry no
+ * recognizable word or shuttle-related keyword, so nonsense inputs get an
+ * honest redirect with quick prompt chips instead of a canned template.
+ */
+const SHUTTLE_KEYWORDS = [
+  'bus', 'bas', 'shuttle', 'naik', 'turun', 'stop', 'hentian', 'perhentian',
+  'route', 'laluan', 'eta', 'tiba', 'sampai', 'bila', 'when', 'next',
+  'board', 'seats', 'kerusi', 'full', 'penuh', 'crowd', 'rain', 'hujan',
+  'weather', 'cuaca', 'oku', 'ramp', 'wheelchair', 'priority', 'female',
+  'muslimah', 'walk', 'jalan', 'kampus', 'campus', 'unimas', 'fab', 'fcsit',
+  'feng', 'bhepa', 'fsts', 'cempaka', 'dahlia', 'allamanda', 'rafflesia',
+  'pusat info', 'terminal', 'translate', 'terjemah', 'alih', 'jadual',
+  'schedule', 'timetable', 'alight', 'drop', 'pick', 'pusing', 'loop',
+  'kolej', 'college', 'fakulti', 'faculty', 'bas', '慢', '车', '路线',
+  '站', '几', '点', '下', '上', 'حافلة', 'موعد', 'محطة', 'التالي',
+] as const;
+
+// Latin letters / words with vowels — real words almost always have one.
+const HAS_WORD_PATTERN = /[a-zA-Z\u00C0-\u024F]{2,}|[ае-яАЕ-Я]/;
+const HAS_VOWEL = /[aeiouAEIOU\u00E0-\u024F]/;
+
+export function isGibberishQuestion(input: string): boolean {
+  const text = input.trim();
+  if (text.length < 3) return true;
+
+  const lower = text.toLowerCase();
+
+  // Any shuttle/campus keyword means it is on-topic, however short.
+  if (SHUTTLE_KEYWORDS.some((k) => lower.includes(k))) return false;
+
+  const lettersOnly = text.replace(/[^\p{L}\p{N}\s]/gu, '');
+  const words = lettersOnly.split(/\s+/).filter(Boolean);
+  if (words.length === 0) return true;
+
+  // Repeated single character runs ("aaaa", "h h h h").
+  if (/^(.)\1+$/.test(lettersOnly.replace(/\s/g, ''))) return true;
+
+  // Single "word": keyboard mash has a very low vowel ratio and no
+  // recognisable word shape ("asdfjklqwezxcvbnm" ~1/16 vowels).
+  if (words.length === 1) {
+    const w = words[0];
+    const vowels = (w.match(/[aeiouAEIOU\u00E0-\u024F]/g) ?? []).length;
+    if (w.length >= 12 && vowels / w.length < 0.2) return true;
+    // Short single tokens with no vowel and no keyword: likely noise ("hghj").
+    if (w.length <= 6 && vowels === 0) return true;
+  }
+
+  // Ratio of recognizable multi-char words: mostly non-words = gibberish.
+  const wordish = words.filter((w) => w.length >= 2 && HAS_VOWEL.test(w)).length;
+  if (words.length >= 3 && wordish / words.length < 0.34) return true;
+
+  return false;
+}
+
 export function buildSpokenShuttleSummary(
   context: {
     routeLabel: string;

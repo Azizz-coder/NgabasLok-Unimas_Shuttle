@@ -116,6 +116,156 @@ export function getStopCoords(stopName: string): { lat: number; lng: number } | 
 }
 
 /**
+ * Road-following geometry: intermediate waypoints between consecutive stops
+ * so route polylines follow campus roads instead of cutting straight across
+ * the lake and green areas. Each entry is [fromStop, toStop] -> ordered
+ * intermediate lat/lng points along the connecting road. Pairs not listed
+ * here fall back to the direct chord.
+ */
+export const ROAD_WAYPOINTS: Record<RouteId, Record<string, { lat: number; lng: number }[]>> = {
+  route1: {
+    // Pusat Info -> FAB: along the main entrance boulevard.
+    'Pusat Info->FAB': [
+      { lat: 1.4613, lng: 110.4531 },
+      { lat: 1.4630, lng: 110.4516 },
+      { lat: 1.4652, lng: 110.4500 },
+      { lat: 1.4670, lng: 110.4488 },
+    ],
+    // FAB -> Allamanda: east ring road past the northern faculties.
+    'FAB->Perhentian Bas Allamanda': [
+      { lat: 1.4690, lng: 110.4450 },
+      { lat: 1.4706, lng: 110.4410 },
+      { lat: 1.4718, lng: 110.4370 },
+      { lat: 1.4722, lng: 110.4340 },
+    ],
+    // Allamanda -> Dahlia: short hop along the residential loop road.
+    'Perhentian Bas Allamanda->Perhentian Bas Dahlia': [
+      { lat: 1.4728, lng: 110.4308 },
+      { lat: 1.4732, lng: 110.4302 },
+    ],
+    // Dahlia -> FSTS: south along the faculty ring.
+    'Perhentian Bas Dahlia->FSTS': [
+      { lat: 1.4722, lng: 110.4290 },
+      { lat: 1.4710, lng: 110.4287 },
+      { lat: 1.4704, lng: 110.4285 },
+    ],
+    // FSTS -> BHEPA: southwest past the sports complex.
+    'FSTS->BHEPA': [
+      { lat: 1.4692, lng: 110.4280 },
+      { lat: 1.4680, lng: 110.4278 },
+      { lat: 1.4672, lng: 110.4278 },
+    ],
+    // BHEPA -> Lake View: east around the lake shore road.
+    'BHEPA->Perhentian Lake View': [
+      { lat: 1.4663, lng: 110.4285 },
+      { lat: 1.4655, lng: 110.4293 },
+    ],
+    // Lake View -> Cempaka: along the lakeside loop.
+    'Perhentian Lake View->Perhentian Bas Cempaka': [
+      { lat: 1.4649, lng: 110.4311 },
+      { lat: 1.4657, lng: 110.4315 },
+    ],
+    // Cempaka -> BRC: north past the colleges.
+    'Perhentian Bas Cempaka->BRC Bus Stop': [
+      { lat: 1.4667, lng: 110.4323 },
+      { lat: 1.4669, lng: 110.4335 },
+      { lat: 1.4674, lng: 110.4352 },
+    ],
+    // BRC -> FAB (Return): back up the ring road to the faculties.
+    'BRC Bus Stop->FAB (Return)': [
+      { lat: 1.4682, lng: 110.4386 },
+      { lat: 1.4684, lng: 110.4420 },
+      { lat: 1.4683, lng: 110.4455 },
+    ],
+    // FAB (Return) -> Pusat Info (Terminal): rejoin the boulevard.
+    'FAB (Return)->Pusat Info (Terminal)': [
+      { lat: 1.4670, lng: 110.4488 },
+      { lat: 1.4652, lng: 110.4500 },
+      { lat: 1.4630, lng: 110.4516 },
+      { lat: 1.4613, lng: 110.4531 },
+    ],
+  },
+  route2: {
+    // Rafflesia -> Asma Cake House: along Desa Ilmu's main road.
+    'Rafflesia Bus Stop->Asma Cake House': [
+      { lat: 1.4480, lng: 110.4550 },
+      { lat: 1.4495, lng: 110.4547 },
+      { lat: 1.4508, lng: 110.4544 },
+    ],
+    // Asma Cake House -> Pusat Info: up the main corridor into campus.
+    'Asma Cake House->Pusat Info': [
+      { lat: 1.4535, lng: 110.4540 },
+      { lat: 1.4560, lng: 110.4539 },
+      { lat: 1.4582, lng: 110.4537 },
+    ],
+    // Pusat Info -> Dahlia: through the central campus spine.
+    'Pusat Info->Perhentian Bas Dahlia': [
+      { lat: 1.4613, lng: 110.4531 },
+      { lat: 1.4652, lng: 110.4500 },
+      { lat: 1.4680, lng: 110.4448 },
+      { lat: 1.4706, lng: 110.4410 },
+      { lat: 1.4722, lng: 110.4340 },
+      { lat: 1.4728, lng: 110.4308 },
+    ],
+    // Dahlia -> FSTS / FSTS -> BHEPA / BHEPA -> Lake View / Lake View ->
+    // Cempaka share the same ring-road geometry as Route 1.
+    'Perhentian Bas Dahlia->FSTS': [
+      { lat: 1.4722, lng: 110.4290 },
+      { lat: 1.4710, lng: 110.4287 },
+      { lat: 1.4704, lng: 110.4285 },
+    ],
+    'FSTS->BHEPA': [
+      { lat: 1.4692, lng: 110.4280 },
+      { lat: 1.4680, lng: 110.4278 },
+      { lat: 1.4672, lng: 110.4278 },
+    ],
+    'BHEPA->Perhentian Lake View': [
+      { lat: 1.4663, lng: 110.4285 },
+      { lat: 1.4655, lng: 110.4293 },
+    ],
+    'Perhentian Lake View->Perhentian Bas Cempaka': [
+      { lat: 1.4649, lng: 110.4311 },
+      { lat: 1.4657, lng: 110.4315 },
+    ],
+    // Cempaka -> Rafflesia (Return): express loop back out of campus.
+    'Perhentian Bas Cempaka->Rafflesia Bus Stop (Return)': [
+      { lat: 1.4657, lng: 110.4315 },
+      { lat: 1.4649, lng: 110.4311 },
+      { lat: 1.4655, lng: 110.4293 },
+      { lat: 1.4680, lng: 110.4448 },
+      { lat: 1.4652, lng: 110.4500 },
+      { lat: 1.4613, lng: 110.4531 },
+      { lat: 1.4582, lng: 110.4537 },
+      { lat: 1.4535, lng: 110.4540 },
+      { lat: 1.4508, lng: 110.4544 },
+      { lat: 1.4495, lng: 110.4547 },
+    ],
+  },
+};
+
+/**
+ * Full road-following path for a route in stop order: each stop coordinate
+ * followed by the intermediate waypoints to the next stop. Consecutive
+ * duplicate points (terminal stops sharing coordinates) are collapsed.
+ */
+export function getRoadPath(routeId: RouteId): { lat: number; lng: number }[] {
+  const stops = ROUTES[routeId].stops;
+  const waypoints = ROAD_WAYPOINTS[routeId];
+  const path: { lat: number; lng: number }[] = [];
+  for (let i = 0; i < stops.length; i++) {
+    const from = getStopCoords(stops[i]);
+    if (!from) continue;
+    path.push(from);
+    const key = `${stops[i]}->${stops[i + 1]}`;
+    const mids = waypoints[key];
+    if (mids) path.push(...mids);
+  }
+  return path.filter(
+    (p, idx) => idx === 0 || p.lat !== path[idx - 1].lat || p.lng !== path[idx - 1].lng,
+  );
+}
+
+/**
  * Haversine distance in metres between two WGS84 points. Small helper kept
  * local so the nearest-stop snap and the "est. distance" notice share one
  * computation.

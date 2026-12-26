@@ -6,6 +6,7 @@ import {
   createInitialManifest,
   distanceMetres,
   findLandmark,
+  getRoadPath,
   getRouteStops,
   getStopCoords,
   getStopInfo,
@@ -21,6 +22,7 @@ import {
   createVisitorPass,
   getCrowdMetrics,
   getNextDepartureSlot,
+  isGibberishQuestion,
   loadSharedShuttleState,
   shouldAutoEnableVoice,
   shouldTriggerDropOffAlarm,
@@ -316,6 +318,62 @@ test('every stop on both routes has bay card details', () => {
       const info = getStopInfo(stop);
       assert.ok(info.landmark.EN.length > 0, `missing landmark for ${stop}`);
       assert.ok(info.shelter.EN.length > 0, `missing shelter note for ${stop}`);
+    }
+  }
+});
+
+test('isGibberishQuestion flags noise and passes real shuttle questions', () => {
+  // Keyboard mash and noise.
+  assert.equal(isGibberishQuestion('asdfjklqwezxcvbnm'), true);
+  assert.equal(isGibberishQuestion('hghghg'), true);
+  assert.equal(isGibberishQuestion('aaaa'), true);
+  assert.equal(isGibberishQuestion('???'), true);
+  assert.equal(isGibberishQuestion('x'), true);
+  assert.equal(isGibberishQuestion(''), true);
+  assert.equal(isGibberishQuestion('qwrty sdfgh zxcvb'), true);
+
+  // Real questions in every supported language.
+  assert.equal(isGibberishQuestion('Should I board now?'), false);
+  assert.equal(isGibberishQuestion('Bila bas sampai Cempaka?'), false);
+  assert.equal(isGibberishQuestion('下一班到我这站？'), false);
+  assert.equal(isGibberishQuestion('متى تصل الحافلة التالية؟'), false);
+  assert.equal(isGibberishQuestion('kuik bas kinek tok dok mana?'), false);
+  assert.equal(
+    isGibberishQuestion('Please plan the best step-by-step route for an OKU rider needing the ramp'),
+    false,
+  );
+  // Plain conversational text stays unguarded (model handles it).
+  assert.equal(isGibberishQuestion('hello there friend'), false);
+  assert.equal(isGibberishQuestion('how does this app work'), false);
+});
+
+test('road path follows waypoints instead of straight chords', () => {
+  for (const routeId of ['route1', 'route2'] as const) {
+    const path = getRoadPath(routeId);
+    const stops = ROUTES[routeId].stops;
+    // The path must be longer than the stop count: intermediate waypoints
+    // mean routes hug the campus roads instead of cutting across the lake.
+    assert.ok(
+      path.length > stops.length,
+      `${routeId}: expected waypoints, got ${path.length} points for ${stops.length} stops`,
+    );
+    // Every stop coordinate appears on the path, in stop order.
+    let cursor = 0;
+    for (const stop of stops) {
+      const c = getStopCoords(stop);
+      assert.ok(c, `missing coords for ${stop}`);
+      const found = path.findIndex(
+        (p, i) => i >= cursor && p.lat === c.lat && p.lng === c.lng,
+      );
+      assert.ok(found !== -1, `${stop} missing from road path`);
+      cursor = found + 1;
+    }
+    // No consecutive duplicate points.
+    for (let i = 1; i < path.length; i++) {
+      assert.ok(
+        path[i].lat !== path[i - 1].lat || path[i].lng !== path[i - 1].lng,
+        `duplicate point at ${i}`,
+      );
     }
   }
 });

@@ -2,6 +2,7 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
+import { isGibberishQuestion } from './src/utils/shuttleLogic';
 
 // Upstream request budget. The client also applies its own AbortController
 // timeout so slow mobile data degrades to the local fallback reply instead
@@ -129,6 +130,24 @@ SAFETY: This is a transit assistant only. If a question is unrelated to the shut
 
     if (!question || question.length > 400) {
       res.status(400).json({ error: 'Please provide a concise shuttle question (1–400 characters).' });
+      return;
+    }
+
+    // Gibberish/off-topic guard: random or nonsense input gets an honest
+    // redirect with quick prompt chips instead of a canned template answer —
+    // and without spending a model call.
+    if (isGibberishQuestion(question)) {
+      const redirect =
+        language === 'BM'
+          ? 'Hmm, itu nampak macam teks rawak. Saya pembantu bas kampus — tanya pasal laluan, ETA, atau kelewatan hujan, atau cuba cadangan di bawah.'
+          : language === 'Sarawak'
+            ? 'Hmm, tok kedak teks gila-gila. Kamek pembantu bas kampus — tanyak pasal laluan, bila bas sampai, atau ujan, tau cuba cadangan sitok.'
+            : language === 'AR'
+              ? 'يبدو أن هذه رسالة عشوائية. أنا مساعد حافلات الحرم الجامعي — اسألني عن المسارات أو وقت الوصول أو تأخير المطر، أو جرّب أحد الاقتراحات.'
+              : language === 'ZH'
+                ? '这看起来像随机输入。我是校园班车助手——问我路线、预计到达时间或雨天延误，或试试下面的快捷提问。'
+                : 'Hmm, that looks like random text. I am the campus shuttle helper — ask me about routes, ETAs, or rain delays, or try one of the quick prompts below.';
+      res.json({ answer: redirect, model: 'guard', guarded: true });
       return;
     }
 

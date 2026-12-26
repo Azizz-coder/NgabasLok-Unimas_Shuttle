@@ -761,3 +761,41 @@ html[data-theme] .bg-\[\#F4C430\].text-\[\#212529\].border-\[\#E0B020\] {
   }
 }
 
+
+/* --- Directional chevrons + Start/Return badges (Leaflet map) --- */
+.nl-arrow-wrap { background: transparent; border: 0; }
+.nl-arrow {
+  display: block;
+  width: 0;
+  height: 0;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 9px solid var(--nl-route);
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.5));
+}
+.nl-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  font-size: 8.5px;
+  font-weight: 900;
+  line-height: 1;
+}
+.nl-badge-start {
+  background: #74B816;
+  color: #FFFFFF;
+  box-shadow: 0 0 0 1.5px var(--nl-marker-halo);
+}
+.nl-badge-return {
+  background: var(--nl-bus-bg);
+  color: var(--nl-bus-text);
+  box-shadow: 0 0 0 1.5px var(--nl-marker-halo);
+}
+.nl-marker-return { opacity: 0.95; }
+
+@media (prefers-reduced-motion: reduce) {
+  .nl-arrow { animation: none; }
+}

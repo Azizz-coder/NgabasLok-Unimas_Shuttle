@@ -94,6 +94,7 @@ export interface CopyBundle {
   aiChipDeepPlan: string;
   aiDeepPlanQuestion: string;
   aiOfflineReply: string;
+  aiRedirectReply: string;
   aiModelBadgeFlash: string;
   aiModelBadgeHeavy: string;
   feedbackLauncher: string;
@@ -274,6 +275,8 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
       'Please plan the best step-by-step route for an OKU rider needing the ramp and priority seating.',
     aiOfflineReply:
       'Signal seems weak right now — here is the latest saved shuttle info instead. If you are heading out soon, tap the spoken update banner for the freshest ETA.',
+    aiRedirectReply:
+      'Hmm, that looks like random text. I am the campus shuttle helper — try a quick prompt below or ask about routes, ETAs, or rain delays.',
     aiModelBadgeFlash: 'Fast reply',
     aiModelBadgeHeavy: 'Deep planning',
     feedbackLauncher: 'Feedback',
@@ -453,6 +456,8 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
       'Sila rancang laluan terbaik langkah demi langkah untuk penumpang OKU yang memerlukan tanjakan dan kerusi prioriti.',
     aiOfflineReply:
       'Isyarat nampak perlahan ketika ini — ini maklumat bas tersimpan terkini. Jika anda keluar sebentar lagi, ketik sepanduk bacaan suara untuk ETA terbaharu.',
+    aiRedirectReply:
+      'Hmm, itu nampak macam teks rawak. Saya pembantu bas kampus — cuba cadangan cepat di bawah atau tanya pasal laluan, ETA, atau kelewatan hujan.',
     aiModelBadgeFlash: 'Balasan pantas',
     aiModelBadgeHeavy: 'Perancangan mendalam',
     feedbackLauncher: 'Maklum Balas',
@@ -632,6 +637,8 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
       'Tolong rancang jalan terbaik satu-satu untuk penumpang OKU ke perlu ramp ngan kerusi khas.',
     aiOfflineReply:
       'Network agak lambat kinek tok — nie info bas terakhir ke simpan. Kalau kamek mau keluar kejap lagi, tekan banner suara untuk ETA paling baharu.',
+    aiRedirectReply:
+      'Hmm, tok kedak teks gila-gila. Kamek pembantu bas kampus — cuba cadangan di bawah tau tanyak pasal laluan, bila bas sampai, atau ujan.',
     aiModelBadgeFlash: 'Jawab cepat',
     aiModelBadgeHeavy: 'Rancang detail',
     feedbackLauncher: 'Komen Bas',
@@ -811,6 +818,8 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
       'خطط أفضل مسار خطوة بخطوة لراكب من ذوي الهمم يحتاج منحدراً ومقعداً ذا أولوية.',
     aiOfflineReply:
       'يبدو أن الإشارة ضعيفة الآن — هذه آخر معلومات محفوظة عن الحافلة. إن كنت ستخرج قريباً، اضغط على شريط التحديث الصوتي لأحدث وقت وصول.',
+    aiRedirectReply:
+      'يبدو أن هذه رسالة عشوائية. أنا مساعد حافلات الحرم الجامعي — جرّب أحد الاقتراحات أدناه أو اسألني عن المسارات أو وقت الوصول أو تأخير المطر.',
     aiModelBadgeFlash: 'رد سريع',
     aiModelBadgeHeavy: 'تخطيط معمق',
     feedbackLauncher: 'ملاحظاتك',
@@ -988,6 +997,8 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     aiDeepPlanQuestion: '请为需要无障碍坡道和优先座位的 OKU 乘客逐步规划最佳路线。',
     aiOfflineReply:
       '信号似乎较弱——以下是最近保存的校巴信息。如果您即将出发，请点击顶部语音播报横幅获取最新预计到达时间。',
+    aiRedirectReply:
+      '这看起来像随机输入。我是校园班车助手——试试下面的快捷提问，或问我路线、预计到达时间或雨天延误。',
     aiModelBadgeFlash: '快速应答',
     aiModelBadgeHeavy: '深度规划',
     feedbackLauncher: '反馈',

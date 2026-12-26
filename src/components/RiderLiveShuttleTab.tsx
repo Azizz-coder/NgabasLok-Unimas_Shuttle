@@ -32,6 +32,7 @@ import {
   calculateEtaMinutes,
   getCrowdMetrics,
   getNextDepartureSlot,
+  isGibberishQuestion,
 } from '../utils/shuttleLogic';
 import { findLandmark, snapToNearestStop } from '../data/shuttleData';
 import {
@@ -167,7 +168,7 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
   const [aiQuestion, setAiQuestion] = useState('');
   const [aiReply, setAiReply] = useState<string>('');
   const [aiLoading, setAiLoading] = useState(false);
-  const [aiModel, setAiModel] = useState<'flash' | 'heavy' | 'fallback' | 'weak' | null>(null);
+  const [aiModel, setAiModel] = useState<'flash' | 'heavy' | 'fallback' | 'weak' | 'guard' | null>(null);
 
   // Client-side budget so slow mobile data degrades to a warm local reply
   // instead of leaving the helper strip stuck on "...".
@@ -208,8 +209,14 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
     // Timeout, offline device, or server failure falls back to the local
     // smart reply. Only a true timeout or offline device shows the weak-
     // signal badge; other errors answer quietly so normal Wi-Fi never looks
-    // like offline mode.
+    // like offline mode. Gibberish input redirects locally as well, so the
+    // guard works even against an older server without one.
     const respondWithFallback = (weakSignal: boolean) => {
+      if (isGibberishQuestion(clean)) {
+        setAiModel('guard');
+        setAiReply(t.aiRedirectReply);
+        return;
+      }
       setAiModel(weakSignal ? 'weak' : 'fallback');
       setAiReply(
         weakSignal
@@ -235,9 +242,9 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}`);
       }
-      const data = (await res.json()) as { answer?: string; model?: string };
+      const data = (await res.json()) as { answer?: string; model?: string; guarded?: boolean };
       if (data.answer) {
-        setAiModel(data.model?.includes('heavy') ? 'heavy' : 'flash');
+        setAiModel(data.guarded || data.model === 'guard' ? 'guard' : data.model?.includes('heavy') ? 'heavy' : 'flash');
         setAiReply(data.answer);
         onSpeakStatus(data.answer);
       } else {
@@ -1143,7 +1150,7 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
                       '...'
                     ) : (
                       <div className="space-y-1.5">
-                        {aiModel && aiModel !== 'fallback' && (
+                        {aiModel && aiModel !== 'fallback' && aiModel !== 'guard' && (
                           <span
                             data-testid="ai-model-badge"
                             className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-extrabold ${
@@ -1173,6 +1180,29 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
                           <p className="whitespace-pre-line">{aiReply}</p>
                         ) : (
                           <p>{aiReply}</p>
+                        )}
+                        {/* Gibberish guard: quick prompt chips with the redirect */}
+                        {aiModel === 'guard' && (
+                          <div className="flex flex-wrap gap-1.5 pt-1" data-testid="ai-guard-chips">
+                            {[t.aiChipBoard, t.aiChipNextBus, t.aiChipDeepPlan].map((chipText) => (
+                              <button
+                                key={chipText}
+                                type="button"
+                                onClick={() =>
+                                  askShuttleAi(
+                                    chipText === t.aiChipDeepPlan ? t.aiDeepPlanQuestion : chipText,
+                                  )
+                                }
+                                className={`min-h-[32px] px-3 py-1 rounded-lg text-xs font-bold border cursor-pointer ${
+                                  highContrast
+                                    ? 'bg-[#121212] text-[#FFE033] border-[#FFE033]'
+                                    : 'bg-[#EDF2FF] text-[#3B5BDB] border-[#BAC8FF] hover:bg-[#DBE4FF]'
+                                }`}
+                              >
+                                {chipText}
+                              </button>
+                            ))}
+                          </div>
                         )}
                       </div>
                     )}

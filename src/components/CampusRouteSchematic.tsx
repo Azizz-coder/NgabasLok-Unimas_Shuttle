@@ -218,10 +218,38 @@ export const CampusRouteSchematic: React.FC<CampusRouteSchematicProps> = ({
               strokeLinecap="round"
             />
 
+            {/* Directional chevrons between consecutive stops (loop
+                direction). Skipped on very short hops to avoid clutter. */}
+            {diagram.nodes.slice(0, -1).map((node, i) => {
+              const nextNode = diagram.nodes[i + 1];
+              const mx = (node.x + nextNode.x) / 2;
+              const my = (node.y + nextNode.y) / 2;
+              const angle =
+                (Math.atan2(nextNode.y - node.y, nextNode.x - node.x) * 180) / Math.PI;
+              return (
+                <g
+                  key={`chev-${i}`}
+                  transform={`translate(${mx},${my}) rotate(${angle})`}
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M -3.5 -4.5 L 3.5 0 L -3.5 4.5"
+                    fill="none"
+                    stroke={highContrast ? 'rgba(255,224,51,0.9)' : 'rgba(33,37,41,0.55)'}
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </g>
+              );
+            })}
+
             {diagram.nodes.map((node, idx) => {
               const stop = route.stops[idx];
               const isBus = idx === busIdx;
               const isNext = idx === nextIdx;
+              const isStart = idx === 0;
+              const isReturn = idx > 0 && (stop.includes('(Return)') || stop.includes('(Terminal)'));
               const pickup = isPickup(stop);
               const dropoff = isDropoff(stop);
               const isSelected = stop === selectedStop;
@@ -279,6 +307,32 @@ export const CampusRouteSchematic: React.FC<CampusRouteSchematicProps> = ({
                         💡 {t.schematicNextStopLabel}: {shortLabel}
                       </text>
                     </g>
+                  )}
+
+                  {/* Start (▶) / Return-Terminal (↺) direction badges */}
+                  {isStart && (
+                    <text
+                      x={node.x - 18}
+                      y={node.y + 4}
+                      fontSize="12"
+                      fontWeight="800"
+                      aria-hidden="true"
+                      className={highContrast ? 'fill-[#FFE033]' : 'fill-[#2B8A3E]'}
+                    >
+                      ▶
+                    </text>
+                  )}
+                  {isReturn && (
+                    <text
+                      x={node.x + 10}
+                      y={node.y + 4}
+                      fontSize="11"
+                      fontWeight="800"
+                      aria-hidden="true"
+                      className={highContrast ? 'fill-[#FFE033]' : 'fill-[#5C3C00]'}
+                    >
+                      ↺
+                    </text>
                   )}
 
                   {pickup && dropoff && (
