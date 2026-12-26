@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   BellRing,
   Bot,
@@ -42,6 +42,7 @@ import {
   TimetableTileIcon,
 } from './UnimasIcons';
 import { CampusRouteSchematic } from './CampusRouteSchematic';
+import type { LeafletFocusRequest } from './leafletMap';
 
 interface RiderLiveShuttleTabProps {
   language: Language;
@@ -169,6 +170,11 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
 
   const [originCat, setOriginCat] = useState<StopCategory>(pickupPlace.category);
   const [destCat, setDestCat] = useState<StopCategory>(dropoffPlace.category);
+  const [focusedStopRequest, setFocusedStopRequest] = useState<LeafletFocusRequest | null>(null);
+
+  useEffect(() => {
+    setFocusedStopRequest(null);
+  }, [activeRouteId]);
 
   // Compact Smart Shuttle AI Strip state
   const [aiExpanded, setAiExpanded] = useState(true);
@@ -610,7 +616,7 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
                     return (
                       <li
                         key={stop}
-                        className={`px-3 py-2 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-xs transition-colors ${
+                        className={`rounded-xl border text-xs transition-colors ${
                           isBusHere
                             ? highContrast
                               ? 'bg-[#FFE033] text-black border-[#FFE033] font-extrabold'
@@ -628,17 +634,31 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
                                   : 'bg-[#F8F9FA] border-[#E9ECEF]'
                         }`}
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="font-mono-tabular w-5 text-center font-extrabold">
-                            {idx + 1}
-                          </span>
-                          <span className="truncate">{stop}</span>
-                        </div>
-                        <div className="flex items-center gap-2 text-[11px] font-extrabold shrink-0">
-                          {isBusHere && <span>● {t.currentStop}</span>}
-                          {isPickup && <span>▲ {t.pickupStop}</span>}
-                          {isDropoff && <span>■ {t.dropoffStop}</span>}
-                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setFocusedStopRequest((prev) => ({
+                              stop,
+                              seq: (prev?.seq ?? 0) + 1,
+                            }))
+                          }
+                          aria-pressed={focusedStopRequest?.stop === stop}
+                          aria-label={`${idx + 1}. ${stop}`}
+                          data-testid={`stepper-stop-${idx}`}
+                          className="w-full px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-left cursor-pointer rounded-xl"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="font-mono-tabular w-5 text-center font-extrabold">
+                              {idx + 1}
+                            </span>
+                            <span className="truncate">{stop}</span>
+                          </div>
+                          <div className="flex items-center gap-2 text-[11px] font-extrabold shrink-0">
+                            {isBusHere && <span>● {t.currentStop}</span>}
+                            {isPickup && <span>▲ {t.pickupStop}</span>}
+                            {isDropoff && <span>■ {t.dropoffStop}</span>}
+                          </div>
+                        </button>
                       </li>
                     );
                   })}
@@ -751,6 +771,7 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
               pickupStop={pickupMappedStop}
               dropoffStop={dropoffMappedStop}
               places={CAMPUS_PLACES}
+              focusRequest={focusedStopRequest}
             />
           </section>
         </div>

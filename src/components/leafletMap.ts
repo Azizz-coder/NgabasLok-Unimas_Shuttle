@@ -27,6 +27,14 @@ export const DUP_OFFSET = 0.00038;
 /** Zoom threshold at which all stop labels expand beside their numbered badges. */
 const DETAILED_ZOOM_THRESHOLD = 16;
 
+/** Zoom level used when focusing a specific stop from the checklist. */
+const FOCUS_ZOOM_LEVEL = 17;
+
+export interface LeafletFocusRequest {
+  stop: string;
+  seq: number;
+}
+
 export interface LeafletRenderInput {
   route: RouteDefinition;
   currentStopIndex: number;
@@ -34,6 +42,7 @@ export interface LeafletRenderInput {
   pickupStop: string | null;
   dropoffStop: string | null;
   selectedStop: string | null;
+  focusRequest?: LeafletFocusRequest | null;
   language: Language;
   tileMode: 'osm' | 'satellite';
   onSelectStop: (stop: string) => void;
@@ -135,6 +144,9 @@ export async function buildLeafletMap(
   const arrowLayer: LayerGroup = L.layerGroup().addTo(map);
 
   let fittedRoute: string | null = null;
+  let lastHandledFocusSeq = -1;
+  let openPopupStop: string | null = null;
+  let isClearingLayers = false;
 
   const coord = (stop: string) => getStopCoords(stop);
 
@@ -216,7 +228,18 @@ export async function buildLeafletMap(
 
   const controller: LeafletController = {
     render(input: LeafletRenderInput) {
-      const { route, currentStopIndex, nextStopIndex, pickupStop, dropoffStop, selectedStop, language, tileMode, onSelectStop } = input;
+      const {
+        route,
+        currentStopIndex,
+        nextStopIndex,
+        pickupStop,
+        dropoffStop,
+        selectedStop,
+        focusRequest,
+        language,
+        tileMode,
+        onSelectStop,
+      } = input;
       const t = TRANSLATIONS[language];
 
       // Tile source toggle.
@@ -230,9 +253,11 @@ export async function buildLeafletMap(
       // Deterministic offline road-following path for the whole active loop.
       const roadPath = getRoadPath(route.id);
 
+      isClearingLayers = true;
       routeLayer.clearLayers();
       markerLayer.clearLayers();
       arrowLayer.clearLayers();
+      isClearingLayers = false;
 
       if (roadPath.length < 2) return;
 
@@ -270,6 +295,7 @@ export async function buildLeafletMap(
       // ALL stops 1..N. Primary stops stay on their exact coordinates; only
       // duplicate-coordinate return/terminal stops receive DUP_OFFSET.
       const seenCoords = new Map<string, number>();
+      const markersByStop = new Map<string, L.Marker>();
 
       route.stops.forEach((stop, idx) => {
         const base = coord(stop);
@@ -329,17 +355,25 @@ export async function buildLeafletMap(
           title: `${idx + 1}. ${stop}`,
           zIndexOffset: isBus
             ? 1000
-            : isNext
-              ? 800
-              : isSelected
-                ? 600
+            : isSelected
+              ? 900
+              : isNext
+                ? 800
                 : isPickup || isDropoff
                   ? 400
                   : isReturn
                     ? 100
                     : 0,
         });
-        marker.on('click', () => onSelectStop(stop));
+        marker.on('click', () => {
+          openPopupStop = stop;
+          onSelectStop(stop);
+        });
+        marker.on('popupclose', () => {
+          if (!isClearingLayers && openPopupStop === stop) {
+            openPopupStop = null;
+          }
+        });
         marker.bindTooltip(
           `<strong>${idx + 1}. ${escapeHtml(stop)}</strong>${statusTags.length ? `<br/><span class="nl-popup-sub">${escapeHtml(statusTags.join(' · '))}</span>` : ''}`,
           { direction: 'top', offset: [0, -12], className: 'nl-stop-tooltip' },
@@ -348,6 +382,7 @@ export async function buildLeafletMap(
           `<strong>${idx + 1}. ${escapeHtml(stop)}</strong><br/><span class="nl-popup-sub">${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}</span>`,
         );
         marker.addTo(markerLayer);
+        markersByStop.set(stop, marker);
       });
 
       // Fit bounds once per route so panning stays user-controlled after.
@@ -359,6 +394,31 @@ export async function buildLeafletMap(
           { padding: [28, 28] },
         );
         syncZoomDetailClass();
+      }
+
+      // Checklist click-to-focus: pan/zoom to the clicked stop and open its
+      // popup after fitBounds so route switches/initial mounts never override it.
+      if (
+        focusRequest &&
+        focusRequest.seq !== lastHandledFocusSeq &&
+        markersByStop.has(focusRequest.stop)
+      ) {
+        lastHandledFocusSeq = focusRequest.seq;
+        openPopupStop = focusRequest.stop;
+        const target = markersByStop.get(focusRequest.stop)!;
+        const currentZoom = map.getZoom();
+        const targetZoom = Number.isFinite(currentZoom)
+          ? Math.max(currentZoom, FOCUS_ZOOM_LEVEL)
+          : FOCUS_ZOOM_LEVEL;
+        map.setView(target.getLatLng(), targetZoom, { animate: true });
+        syncZoomDetailClass();
+        target.openPopup();
+      } else if (!selectedStop) {
+        openPopupStop = null;
+        map.closePopup();
+      } else if (openPopupStop && markersByStop.has(openPopupStop)) {
+        // Re-open the active popup after markerLayer rebuilds on selectedStop update.
+        markersByStop.get(openPopupStop)!.openPopup();
       }
     },
 

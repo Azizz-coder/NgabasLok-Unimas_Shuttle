@@ -266,6 +266,23 @@ test('exact stop coordinates and route sequences match the specification', () =>
   for (let i = 3; i <= 7; i++) {
     assert.deepEqual(getStopCoords(ROUTES.route2.stops[i]), getStopCoords(ROUTES.route1.stops[i]));
   }
+  // Lock exact verified WGS84 stop coordinates.
+  const exactStops: Record<string, { lat: number; lng: number }> = {
+    'Pusat Info': { lat: 1.4603123855574085, lng: 110.4539731433391 },
+    FAB: { lat: 1.4682878344322023, lng: 110.44775021204065 },
+    'Perhentian Bas Allamanda': { lat: 1.4724151778606047, lng: 110.43145451487423 },
+    'Perhentian Bas Dahlia': { lat: 1.4738190329496654, lng: 110.42937799973338 },
+    FSTS: { lat: 1.469800297616087, lng: 110.4281882856359 },
+    BHEPA: { lat: 1.4667485543072112, lng: 110.42784994523495 },
+    'Perhentian Lake View': { lat: 1.464744266740924, lng: 110.43059277656258 },
+    'Perhentian Bas Cempaka': { lat: 1.4665351932634907, lng: 110.43182188817026 },
+    'BRC Bus Stop': { lat: 1.4677700945552412, lng: 110.43639119276297 },
+    'Rafflesia Bus Stop': { lat: 1.4466659446474421, lng: 110.45540594071244 },
+    'Asma Cake House': { lat: 1.4517765760936772, lng: 110.45413986588449 },
+  };
+  for (const [stop, coords] of Object.entries(exactStops)) {
+    assert.deepEqual(getStopCoords(stop), coords, `stop coords mismatch for ${stop}`);
+  }
 });
 
 test('nearest-stop snapping matches landmark geography', () => {
@@ -397,9 +414,38 @@ test('road path follows waypoints instead of straight chords', () => {
     }
   }
 
-  // Route 2 express return leg must follow full campus/expressway/Desa Ilmu road geometry.
+  // Route 2 express return leg must follow full campus/expressway/Desa Ilmu road geometry
+  // along the eastern corridor without cul-de-sac U-turns.
   const r2Return = ROAD_WAYPOINTS.route2['Perhentian Bas Cempaka->Rafflesia Bus Stop (Return)'];
   assert.ok(r2Return && r2Return.length >= 20);
+  for (let i = 2; i < r2Return.length; i++) {
+    assert.ok(
+      r2Return[i].lat !== r2Return[i - 2].lat || r2Return[i].lng !== r2Return[i - 2].lng,
+      `Route 2 return leg backtracks at index ${i}`,
+    );
+  }
+});
+
+test('all 11 UNIMAS campus landmark coordinates match verified WGS84 values', () => {
+  const expectedLandmarks: Record<string, { lat: number; lng: number }> = {
+    feng: { lat: 1.467883, lng: 110.427952 },
+    fcsit: { lat: 1.4682630773796381, lng: 110.42903870278089 },
+    sakura: { lat: 1.4694411861869876, lng: 110.42990014963577 },
+    cempaka: { lat: 1.4673098147326107, lng: 110.43218271210844 },
+    'brc-water-bay': { lat: 1.4687991445118675, lng: 110.43415548273067 },
+    brc: { lat: 1.466837163979664, lng: 110.43534112227921 },
+    taz: { lat: 1.4657945785372428, lng: 110.43540404261411 },
+    pitas: { lat: 1.47068532152891, lng: 110.43547914444306 },
+    feb: { lat: 1.4640356245081445, lng: 110.4302756588151 },
+    kenanga: { lat: 1.4655829022819107, lng: 110.45350696615348 },
+    seroja: { lat: 1.459399, lng: 110.449112 },
+  };
+  for (const [id, coords] of Object.entries(expectedLandmarks)) {
+    const lm = findLandmark(id);
+    assert.ok(lm, `missing landmark ${id}`);
+    assert.equal(lm.lat, coords.lat, `${id} lat mismatch`);
+    assert.equal(lm.lng, coords.lng, `${id} lng mismatch`);
+  }
 });
 
 test('resolveStopMarkerPosition keeps primary stops exact and offsets duplicates only', () => {

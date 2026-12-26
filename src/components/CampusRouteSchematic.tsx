@@ -6,6 +6,7 @@ import type { CampusPlace, Language, RouteDefinition, RouteId } from '../types/s
 import {
   buildLeafletMap,
   type LeafletController,
+  type LeafletFocusRequest,
 } from './leafletMap';
 
 interface CampusRouteSchematicProps {
@@ -17,6 +18,7 @@ interface CampusRouteSchematicProps {
   pickupStop: string | null;
   dropoffStop: string | null;
   places: CampusPlace[];
+  focusRequest?: LeafletFocusRequest | null;
 }
 
 /** Google My Maps link kept as a secondary external button (no iframe). */
@@ -48,6 +50,7 @@ export const CampusRouteSchematic: React.FC<CampusRouteSchematicProps> = ({
   pickupStop,
   dropoffStop,
   places,
+  focusRequest = null,
 }) => {
   const t = TRANSLATIONS[language];
   const [viewMode, setViewMode] = useState<'map' | 'diagram'>('map');
@@ -58,6 +61,14 @@ export const CampusRouteSchematic: React.FC<CampusRouteSchematicProps> = ({
   useEffect(() => {
     setSelectedStop(null);
   }, [activeRouteId]);
+
+  // Checklist click-to-focus: select the stop and ensure Map View is active
+  // so Leaflet pans/zooms to the stop and opens its popup.
+  useEffect(() => {
+    if (!focusRequest || !route.stops.includes(focusRequest.stop)) return;
+    setSelectedStop(focusRequest.stop);
+    setViewMode('map');
+  }, [focusRequest, route.stops]);
 
   const stopCount = route.stops.length;
   const busIdx = Math.min(currentStopIndex, stopCount - 1);
@@ -183,7 +194,8 @@ export const CampusRouteSchematic: React.FC<CampusRouteSchematicProps> = ({
           pickupStop={pickupStop}
           dropoffStop={dropoffStop}
           selectedStop={selectedStop}
-          onSelectStop={(stop) => setSelectedStop(stop)}
+          focusRequest={focusRequest}
+          onSelectStop={setSelectedStop}
         />
       ) : (
         /* Schematic View: the clean SVG transit diagram with the next-stop
@@ -480,6 +492,7 @@ function LeafletCampusMap({
   pickupStop,
   dropoffStop,
   selectedStop,
+  focusRequest,
   onSelectStop,
 }: {
   language: Language;
@@ -489,6 +502,7 @@ function LeafletCampusMap({
   pickupStop: string | null;
   dropoffStop: string | null;
   selectedStop: string | null;
+  focusRequest: LeafletFocusRequest | null;
   onSelectStop: (stop: string) => void;
 }): React.ReactElement {
   const t = TRANSLATIONS[language];
@@ -530,11 +544,12 @@ function LeafletCampusMap({
       pickupStop,
       dropoffStop,
       selectedStop,
+      focusRequest,
       language,
       tileMode,
       onSelectStop,
     });
-  }, [mapReady, route, currentStopIndex, nextStopIndex, pickupStop, dropoffStop, selectedStop, language, tileMode, onSelectStop]);
+  }, [mapReady, route, currentStopIndex, nextStopIndex, pickupStop, dropoffStop, selectedStop, focusRequest, language, tileMode, onSelectStop]);
 
   const nextStopName = route.stops[nextStopIndex];
 
