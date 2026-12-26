@@ -160,6 +160,27 @@ export async function buildLeafletMap(
 
       if (roadPath.length < 2) return;
 
+      // Stop-boundary indices along the road path (each stop's own point
+      // index), computed BEFORE use: legs are resolved by stop index so
+      // shared coordinates (FAB / FAB Return) never highlight half the loop.
+      const stopPathIndices: number[] = [];
+      let pathCursor = 0;
+      route.stops.forEach((stop) => {
+        const c = coord(stop);
+        const found = c
+          ? roadPath.findIndex(
+              (p, i) => i >= pathCursor && p.lat === c.lat && p.lng === c.lng,
+            )
+          : -1;
+        if (found === -1) {
+          // Stop missing from the road path (no coords): keep last cursor.
+          stopPathIndices.push(pathCursor);
+        } else {
+          stopPathIndices.push(found);
+          pathCursor = found + 1;
+        }
+      });
+
       // Full route: road-following polyline through every intermediate point.
       L.polyline(
         roadPath.map((c) => [c.lat, c.lng] as [number, number]),
@@ -170,7 +191,13 @@ export async function buildLeafletMap(
       addDirectionArrows(roadPath);
 
       // Heading-off leg (current -> next, road-following) pulses on top.
-      const legPath = roadSegmentBetween(route, currentStopIndex, nextStopIndex);
+      const legPath = roadSegmentBetween(
+        route,
+        currentStopIndex,
+        nextStopIndex,
+        stopPathIndices,
+        roadPath,
+      );
       if (legPath.length >= 2) {
         L.polyline(
           legPath.map((c) => [c.lat, c.lng] as [number, number]),
@@ -183,20 +210,26 @@ export async function buildLeafletMap(
         ).addTo(routeLayer);
       }
 
-      // ALL stops 1..N. Return/terminal stops that share coordinates with an
-      // earlier stop get a small offset + ↺ badge so every stop stays visible.
+      // ALL stops 1..N. Primary stops keep their EXACT coordinates; only
+      // return/terminal stops that share coordinates with an earlier stop
+      // get a small offset + ↺ badge so both stay visible and tappable.
       const seenCoords = new Map<string, number>();
+
       route.stops.forEach((stop, idx) => {
         const base = coord(stop);
         if (!base) return;
         const key = `${base.lat.toFixed(7)},${base.lng.toFixed(7)}`;
         const dup = seenCoords.get(key) ?? 0;
         seenCoords.set(key, dup + 1);
-        // Offset duplicates perpendicular-ish: alternate NE/SW by dup count.
-        const c = {
-          lat: base.lat + (dup % 2 === 0 ? 1 : -1) * DUP_OFFSET * (Math.floor(dup / 2) + 1),
-          lng: base.lng + (dup % 2 === 0 ? 1 : -1) * DUP_OFFSET * (Math.floor(dup / 2) + 1),
-        };
+        // Primary (dup === 0): exact coordinates. Duplicates: offset so the
+        // return/terminal marker sits visibly beside its origin.
+        const c =
+          dup === 0
+            ? { lat: base.lat, lng: base.lng }
+            : {
+                lat: base.lat + (dup % 2 === 0 ? 1 : -1) * DUP_OFFSET * (Math.floor(dup / 2) + 1),
+                lng: base.lng + (dup % 2 === 0 ? 1 : -1) * DUP_OFFSET * (Math.floor(dup / 2) + 1),
+              };
 
         const isBus = idx === currentStopIndex;
         const isNext = idx === nextStopIndex;
@@ -265,29 +298,25 @@ export async function buildLeafletMap(
 }
 
 /**
- * Road-following segment between two stop indices (wrapping). Returns the
- * slice of the full road path from stop A (inclusive) to stop B (inclusive),
- * walking the path accumulated by getRoadPath in stop order.
+ * Road-following segment between two stop indices (wrapping), resolved by
+ * STOP INDEX along the road path (each stop's own path position), never by
+ * coordinate matching — shared coordinates (FAB/FAB Return) would otherwise
+ * match the first occurrence and highlight half the loop.
  */
 function roadSegmentBetween(
   route: RouteDefinition,
   fromIdx: number,
   toIdx: number,
+  stopPathIndices: number[],
+  roadPath: { lat: number; lng: number }[],
 ): { lat: number; lng: number }[] {
-  // Rebuild stop-boundary indices over the full path: each stop contributes
-  // itself + the waypoints to the next stop.
-  const stops = route.stops;
-  if (stops.length < 2) return [];
-  // The leg is the road points strictly between the two stops' own
-  // coordinates; approximate with the waypoint chain of the from-stop.
-  const from = getStopCoords(stops[fromIdx % stops.length]);
-  const to = getStopCoords(stops[toIdx % stops.length]);
-  if (!from || !to) return from && to ? [from, to] : [];
-  const path = getRoadPath(route.id);
-  const startIdx = path.findIndex((p) => p.lat === from.lat && p.lng === from.lng);
-  const endIdx = path.findIndex((p) => p.lat === to.lat && p.lng === to.lng);
-  if (startIdx === -1 || endIdx === -1) return [from, to];
-  if (endIdx > startIdx) return path.slice(startIdx, endIdx + 1);
-  // Wrapping leg (last -> first): take the tail after start plus head to end.
-  return [...path.slice(startIdx), ...path.slice(0, endIdx + 1)];
+  const stops = route.stops.length;
+  if (stops < 2 || roadPath.length < 2) return [];
+  const a = stopPathIndices[fromIdx % stops];
+  const b = stopPathIndices[toIdx % stops];
+  if (a === undefined || b === undefined) return [];
+  if (b > a) return roadPath.slice(a, b + 1);
+  if (b === a) return [roadPath[a]];
+  // Wrapping leg (e.g. final stop -> stop 1): tail after a plus head to b.
+  return [...roadPath.slice(a), ...roadPath.slice(0, b + 1)];
 }

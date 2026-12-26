@@ -227,15 +227,22 @@ export const ROAD_WAYPOINTS: Record<RouteId, Record<string, { lat: number; lng: 
       { lat: 1.4649, lng: 110.4311 },
       { lat: 1.4657, lng: 110.4315 },
     ],
-    // Cempaka -> Rafflesia (Return): express loop back out of campus.
+    // Cempaka -> Rafflesia (Return): full express loop back out of campus —
+    // road-following waypoints along the ring road, the central spine, and
+    // the main corridor (no ~1.7 km straight chord across the campus).
     'Perhentian Bas Cempaka->Rafflesia Bus Stop (Return)': [
-      { lat: 1.4657, lng: 110.4315 },
-      { lat: 1.4649, lng: 110.4311 },
-      { lat: 1.4655, lng: 110.4293 },
+      { lat: 1.4667, lng: 110.4323 },
+      { lat: 1.4669, lng: 110.4335 },
+      { lat: 1.4674, lng: 110.4352 },
+      { lat: 1.4682, lng: 110.4386 },
+      { lat: 1.4684, lng: 110.4420 },
+      { lat: 1.4683, lng: 110.4455 },
       { lat: 1.4680, lng: 110.4448 },
       { lat: 1.4652, lng: 110.4500 },
+      { lat: 1.4630, lng: 110.4516 },
       { lat: 1.4613, lng: 110.4531 },
       { lat: 1.4582, lng: 110.4537 },
+      { lat: 1.4560, lng: 110.4539 },
       { lat: 1.4535, lng: 110.4540 },
       { lat: 1.4508, lng: 110.4544 },
       { lat: 1.4495, lng: 110.4547 },

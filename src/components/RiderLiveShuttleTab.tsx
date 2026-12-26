@@ -132,9 +132,16 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
 
   // "Use this stop" sets the Origin/Destination selector to the place whose
   // mapped stop matches the snapped stop, so the stepper, ETA, and map
-  // markers all follow the suggestion.
+  // markers all follow the suggestion. The button only appears when the
+  // snap suggests a DIFFERENT stop than the currently selected mapping —
+  // no pointless "swap to what you already picked" (e.g. PITAS -> BRC).
   const findPlaceForStop = (stopName: string): CampusPlace | null =>
     CAMPUS_PLACES.find((p) => p.mappedStops[activeRouteId] === stopName) ?? null;
+
+  const canUsePickupSnap =
+    pickupSnap !== null && pickupSnap.stopName !== pickupMappedStop;
+  const canUseDropoffSnap =
+    dropoffSnap !== null && dropoffSnap.stopName !== dropoffMappedStop;
 
   const handleUseSnapStop = (target: 'origin' | 'dest', stopName: string) => {
     const place = findPlaceForStop(stopName);
@@ -193,6 +200,16 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
     if (!clean) return;
     setAiLoading(true);
     setAiQuestion(clean);
+
+    // Gibberish/off-topic guard runs BEFORE any network call or fallback
+    // template: nonsense input gets the honest redirect + prompt chips
+    // without a round trip or a canned shuttle answer.
+    if (isGibberishQuestion(clean)) {
+      setAiModel('guard');
+      setAiReply(t.aiRedirectReply);
+      setAiLoading(false);
+      return;
+    }
 
     const context = {
       routeLabel: activeRoute.name[language],
@@ -399,9 +416,14 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
               <span className="font-mono-tabular">{crowdMetrics.percent}%</span>
             </div>
             <div
-              className={`h-2.5 w-full rounded-full overflow-hidden ${
+              className={`nl-crowd-track h-2.5 w-full rounded-full overflow-hidden ${
                 highContrast ? 'bg-[#121212] border border-[#FFE033]' : 'bg-[#E9ECEF]'
               }`}
+              role="progressbar"
+              aria-label={`${t.crowdControlsTitle}: ${crowdMetrics.count}/${crowdMetrics.capacity}`}
+              aria-valuenow={crowdMetrics.percent}
+              aria-valuemin={0}
+              aria-valuemax={100}
             >
               <div
                 className="h-full transition-all duration-300"
@@ -467,12 +489,8 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
                       className={`min-h-[48px] px-4 py-3 rounded-xl text-left border transition-colors cursor-pointer ${
                         active
                           ? `nl-active-ring ${
-                              highContrast
-                                ? 'bg-[#FFE033] text-black border-[#FFE033]'
-                                : rId === 'route1'
-                                  ? 'bg-[#212529] text-white border-[#212529]'
-                                  : 'bg-[#3B5BDB] text-white border-[#3B5BDB]'
-                            }`
+                              rId === 'route1' ? 'nl-route1' : 'nl-route2'
+                            } ${highContrast ? '!bg-[#FFE033] !text-black !border-[#FFE033]' : ''}`
                           : highContrast
                             ? 'bg-[#121212] text-[#FFE033] border-[#FFE033]/50'
                             : 'bg-[#F8F9FA] text-[#212529] border-[#DEE2E6] hover:bg-[#E9ECEF]'
@@ -650,7 +668,7 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
                           </span>
                         )}
                       </p>
-                      {findPlaceForStop(pickupSnap.stopName) && (
+                      {canUsePickupSnap && findPlaceForStop(pickupSnap.stopName) && (
                         <button
                           type="button"
                           onClick={() => handleUseSnapStop('origin', pickupSnap.stopName)}
@@ -686,7 +704,7 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
                           </span>
                         )}
                       </p>
-                      {findPlaceForStop(dropoffSnap.stopName) && (
+                      {canUseDropoffSnap && findPlaceForStop(dropoffSnap.stopName) && (
                         <button
                           type="button"
                           onClick={() => handleUseSnapStop('dest', dropoffSnap.stopName)}

@@ -139,12 +139,8 @@ export const DriverView: React.FC<DriverViewProps> = ({
                   aria-label={`Switch driver console to ${rId === 'route1' ? t.route1BusLabel : t.route2BusLabel}`}
                   className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-extrabold border cursor-pointer transition-colors ${
                     selected
-                      ? `nl-active-ring ${
-                          highContrast
-                            ? 'bg-black text-[#FFE033] border border-[#FFE033]'
-                            : rId === 'route1'
-                              ? 'bg-[#F4C430] text-[#212529] border border-[#E0B020]'
-                              : 'bg-[#3B5BDB] text-white border border-[#3B5BDB]'
+                      ? `nl-active-ring ${rId === 'route1' ? 'nl-route1' : 'nl-route2'} ${
+                          highContrast ? '!bg-[#FFE033] !text-black !border-[#FFE033]' : ''
                         }`
                       : highContrast
                         ? 'bg-black text-[#FFE033] border border-[#FFE033]/50'

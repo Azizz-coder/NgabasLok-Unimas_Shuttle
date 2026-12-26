@@ -56,6 +56,7 @@
     --theme-danger-soft-border: #FFA8A8;
     --theme-danger-strong: #E03131;
     --theme-danger-strong-text: #FFFFFF;
+  --theme-danger-text: #C92A2A;
     --theme-teal-text: #212529;
   }
 
@@ -93,6 +94,7 @@
     --theme-danger-soft-border: #C92A2A;
     --theme-danger-strong: #FF6B6B;
     --theme-danger-strong-text: #1F0808;
+  --theme-danger-text: #FF8787;
     --theme-teal-text: #EAF7F9;
   }
 
@@ -130,6 +132,7 @@
     --theme-danger-soft-border: #A61E4F;
     --theme-danger-strong: #FF5C8A;
     --theme-danger-strong-text: #210611;
+  --theme-danger-text: #FF9BC4;
     --theme-teal-text: #E6EAF5;
   }
 
@@ -167,6 +170,7 @@
     --theme-danger-soft-border: #A61E6E;
     --theme-danger-strong: #FF3DBE;
     --theme-danger-strong-text: #FFFFFF;
+  --theme-danger-text: #FF7AD9;
     --theme-teal-text: #E8F7FA;
   }
 
@@ -204,6 +208,7 @@
     --theme-danger-soft-border: #8E3B33;
     --theme-danger-strong: #E8836F;
     --theme-danger-strong-text: #1D0A06;
+  --theme-danger-text: #F1A8A0;
     --theme-teal-text: #E9F2E9;
   }
 
@@ -246,7 +251,11 @@ html[data-theme] .bg-white\/90 { background-color: color-mix(in srgb, var(--them
 html[data-theme] .bg-\[\#F8F9FA\] { background-color: var(--theme-surface-2); }
 html[data-theme] .bg-\[\#E9ECEF\] { background-color: var(--theme-border); }
 html[data-theme] .bg-\[\#212529\] { background-color: var(--theme-surface-header); }
-html[data-theme] .bg-\[\#343A40\], html[data-theme] .bg-\[\#2B3035\], html[data-theme] .hover\:bg-\[\#343A40\]:hover { background-color: var(--theme-surface-2); }
+/* #343A40/#495057 chips are "dark slate action" surfaces (driver route
+   buttons, verify buttons) paired with .text-white: they map to the header
+   surface — dark in every theme — so white text never sits on near-white. */
+html[data-theme] .bg-\[\#343A40\], html[data-theme] .hover\:bg-\[\#343A40\]:hover, html[data-theme] .hover\:bg-\[\#495057\]:hover { background-color: var(--theme-surface-header); }
+html[data-theme] .bg-\[\#2B3035\] { background-color: var(--theme-surface-2); }
 html[data-theme] .hover\:bg-\[\#2B3035\]:hover { background-color: var(--theme-surface-2); }
 html[data-theme] .bg-\[\#121212\] { background-color: var(--theme-surface-2); }
 html[data-theme] .bg-\[\#1F1F1F\]:hover { background-color: var(--theme-surface-2); }
@@ -299,12 +308,19 @@ html[data-theme] .text-\[\#5C3C00\] { color: var(--theme-badge-text); }
 html[data-theme] .bg-\[\#6BC5D2\] { background-color: color-mix(in srgb, var(--theme-accent) 55%, var(--theme-surface) 45%); }
 html[data-theme] .bg-\[\#6BC5D2\].text-\[\#212529\] { color: var(--theme-accent-contrast); }
 
-/* --- SVG diagram tokens (CampusRouteSchematic Schematic View) --- */
+/* --- SVG diagram tokens (CampusRouteSchematic Schematic View) ---
+   NOTE: polylines are deliberately NOT blanket-overridden — the diagram
+   sets Route 1 / Route 2 / next-leg stroke colors inline so they stay
+   distinct per route. Only label text and marker glyphs follow the theme. */
 html[data-theme] svg .fill-\[\#495057\] { fill: var(--theme-text-muted); }
 html[data-theme] svg .fill-\[\#FFE033\] { fill: var(--theme-accent); }
-html[data-theme] svg polyline { stroke: var(--theme-route-line); }
-html[data-theme] .stroke-\[\#3B5BDB\] { stroke: var(--theme-accent-strong); }
-html[data-theme] .stroke-\[\#FFE033\] { stroke: var(--theme-accent); }
+html[data-theme] svg text { fill: var(--theme-text); }
+html[data-theme] svg text.fill-\[\#1C3FAA\] { fill: var(--theme-accent-soft-text); }
+html[data-theme] svg text.fill-\[\#2B8A3E\] { fill: var(--theme-success-soft-text); }
+html[data-theme] svg text.fill-\[\#5C3C00\] { fill: var(--theme-badge-text); }
+html[data-theme] svg text.fill-\[\#FFE033\] { fill: var(--theme-accent); }
+html[data-theme] svg .stroke-\[\#3B5BDB\] { stroke: var(--theme-accent-strong); }
+html[data-theme] svg .stroke-\[\#FFE033\] { stroke: var(--theme-accent); }
 
 /* --- Map overlay note + pill (inline-style colors follow tokens) --- */
 html[data-theme] .bg-white\/95, html[data-theme] .bg-white\/90 { background-color: color-mix(in srgb, var(--theme-surface) 92%, transparent); }
@@ -351,9 +367,13 @@ html[data-theme] .bg-\[\#C92A2A\], html[data-theme] .hover\:bg-\[\#C92A2A\]:hove
 html[data-theme] .border-\[\#E03131\] { border-color: var(--theme-danger-strong); }
 html[data-theme] .border-\[\#FFA8A8\] { border-color: var(--theme-danger-soft-border); }
 html[data-theme] .border-\[\#FFC9C9\] { border-color: var(--theme-danger-soft-border); }
-html[data-theme] .text-\[\#E03131\] { color: var(--theme-danger-strong-text); }
-html[data-theme] .text-\[\#C92A2A\] { color: var(--theme-danger-strong-text); }
-html[data-theme] .text-\[\#A61E1E\] { color: var(--theme-danger-strong-text); }
+/* Danger red TEXT (alerts, error labels, red icons): use the soft-text
+   token — a bright readable red on every surface — instead of the
+   strong-text token (which is the on-red fill color and can vanish on
+   dark themes). High-contrast themes override to yellow. */
+html[data-theme] .text-\[\#E03131\] { color: var(--theme-danger-text); }
+html[data-theme] .text-\[\#C92A2A\] { color: var(--theme-danger-text); }
+html[data-theme] .text-\[\#A61E1E\] { color: var(--theme-danger-text); }
 html[data-theme] .hover\:bg-\[\#FFE3E3\]:hover { background-color: var(--theme-danger-soft); }
 
 /* Teal info tiles (crowd/ETA pill, visitor strip) keep AA on dark themes. */
@@ -422,6 +442,7 @@ html.oku-high-contrast {
   --theme-danger-soft-border: #FFE033;
   --theme-danger-strong: #FFE033;
   --theme-danger-strong-text: #000000;
+  --theme-danger-text: #FFE033;
   --theme-teal-text: #FFE033;
 }
 
@@ -587,8 +608,8 @@ html.oku-high-contrast {
 /* --- Leaflet map canvas --- */
 .nl-leaflet-map {
   background: var(--nl-marker-bg);
-  /* Contain the map so rounded corners never clip controls. */
-  contain: content;
+  /* No `contain: content` — it clipped popups and zoom controls at the map
+     edges; overflow:hidden on the wrapper handles the rounded corners. */
 }
 
 /* Tile <img> layers must never be inverted or themed. */
@@ -798,4 +819,102 @@ html[data-theme] .bg-\[\#F4C430\].text-\[\#212529\].border-\[\#E0B020\] {
 
 @media (prefers-reduced-motion: reduce) {
   .nl-arrow { animation: none; }
+}
+
+/* ================================================================
+   AUDIT FIXES (P0/P1): distinct Route 1 vs Route 2 actives, crowd bar
+   a11y, Leaflet marker/arrow/popup contrast, ThemeSwitcher, RTL.
+   ================================================================ */
+
+/* Route-selector buttons: active Route 1 (marigold, .nl-route1) and active
+   Route 2 (blue, .nl-route2) get distinct surface/border/ring tokens so
+   they never collapse into one look on dark themes. Inactive stays quiet. */
+html[data-theme] .nl-route1.nl-active-ring {
+  background-color: var(--theme-accent);
+  color: var(--theme-accent-contrast);
+  border-color: color-mix(in srgb, var(--theme-accent) 70%, #000000 30%);
+}
+html[data-theme] .nl-route2.nl-active-ring {
+  background-color: var(--theme-accent-strong);
+  color: var(--theme-accent-strong-text);
+  border-color: var(--theme-accent-strong);
+}
+/* Ring color follows each route's own surface for unmistakable contrast. */
+html[data-theme] .nl-route1.nl-active-ring { box-shadow: 0 0 0 2px var(--theme-bg), 0 0 0 4.5px var(--theme-accent); }
+html[data-theme] .nl-route2.nl-active-ring { box-shadow: 0 0 0 2px var(--theme-bg), 0 0 0 4.5px var(--theme-accent-strong); }
+
+/* Crowd Meter progress track + fill: theme tokens (component sets fill via
+   inline color; the track follows the border token) and the bar itself is
+   announced via role="progressbar" in the component. */
+html[data-theme] .nl-crowd-track { background-color: var(--theme-surface-2); border-color: var(--theme-border); }
+
+/* Leaflet next-stop marker dot: bright beacon fill + dark text so the 💡
+   stop reads on Light and Cyberpunk (neon-on-neon) alike. */
+html[data-theme] .nl-marker-next .nl-marker-dot,
+html[data-theme] .nl-beacon {
+  background-color: var(--nl-next);
+  color: #101418;
+}
+html[data-theme] .nl-marker-next .nl-marker-dot { border-color: #101418; }
+
+/* Chevrons: stronger halo-backed stroke so they never blend into the route
+   polyline on dark themes or satellite tiles. */
+html[data-theme] .nl-arrow {
+  border-left-color: var(--nl-route);
+  filter: drop-shadow(0 0 2px var(--nl-marker-halo)) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6));
+}
+
+/* Leaflet popup close button + bar controls: theme-following (default
+   Leaflet styles are hardcoded near-black on white). */
+.leaflet-popup-close-button {
+  color: var(--nl-popup-text) !important;
+  background: transparent;
+}
+.leaflet-popup-close-button:hover {
+  color: var(--theme-danger-text) !important;
+  background: var(--nl-popup-bg);
+}
+.leaflet-bar a:hover {
+  background: var(--theme-surface-2);
+  color: var(--theme-text);
+}
+
+/* ThemeSwitcher: trigger + menu readable with high contrast and on hover
+   in every theme (was hardcoded dark chip + light popover). */
+html[data-theme] .nl-theme-trigger,
+html[data-theme] .nl-theme-menu,
+html[data-theme] .nl-theme-option {
+  background-color: var(--theme-surface-header);
+  color: var(--theme-surface-header-text);
+  border-color: var(--theme-border);
+}
+html[data-theme] .nl-theme-trigger:hover { background-color: var(--theme-surface-2); color: var(--theme-text); }
+html[data-theme] .nl-theme-menu { background-color: var(--theme-surface); border-color: var(--theme-border); }
+html[data-theme] .nl-theme-menu-label { color: var(--theme-text-muted); }
+html[data-theme] .nl-theme-option { color: var(--theme-text); }
+html[data-theme] .nl-theme-option:hover { background-color: var(--theme-surface-2); }
+html[data-theme] .nl-theme-option[data-active="true"] {
+  background-color: var(--theme-accent-soft);
+  color: var(--theme-accent-soft-text);
+}
+html.oku-high-contrast .nl-theme-trigger,
+html.oku-high-contrast .nl-theme-menu,
+html.oku-high-contrast .nl-theme-option {
+  background-color: #000000;
+  color: #FFE033;
+  border-color: #FFE033;
+}
+html.oku-high-contrast .nl-theme-option[data-active="true"] {
+  background-color: #121212;
+  color: #FFE033;
+}
+
+/* RTL safety: Leaflet panes/controls render correctly under dir="rtl" (AR)
+   by forcing LTR on the map internals only. */
+.leaflet-container,
+.leaflet-pane,
+.leaflet-control-container,
+.leaflet-popup,
+.leaflet-tooltip {
+  direction: ltr;
 }

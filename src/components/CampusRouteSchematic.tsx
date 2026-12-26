@@ -53,6 +53,12 @@ export const CampusRouteSchematic: React.FC<CampusRouteSchematicProps> = ({
   const [viewMode, setViewMode] = useState<'map' | 'diagram'>('map');
   const [selectedStop, setSelectedStop] = useState<string | null>(null);
 
+  // Switching routes changes the stop set: drop any stale selection so the
+  // bay card always refers to a stop on the active route.
+  useEffect(() => {
+    setSelectedStop(null);
+  }, [activeRouteId]);
+
   const stopCount = route.stops.length;
   const busIdx = Math.min(currentStopIndex, stopCount - 1);
   const nextIdx = (busIdx + 1) % stopCount;
@@ -491,12 +497,14 @@ function LeafletCampusMap({
   const [tileMode, setTileMode] = useState<'osm' | 'satellite'>('osm');
   const [mapReady, setMapReady] = useState(false);
 
-  // Client-only mount: leaflet needs a real DOM with dimensions.
+  // Client-only mount: leaflet needs a real DOM with dimensions. The ref is
+  // re-checked after the async import in case the view unmounted mid-load.
   useEffect(() => {
     let disposed = false;
     let controller: LeafletController | null = null;
     (async () => {
-      const built = await buildLeafletMap(containerRef.current!);
+      if (!containerRef.current) return;
+      const built = await buildLeafletMap(containerRef.current);
       if (disposed || !containerRef.current) {
         built.destroy();
         return;

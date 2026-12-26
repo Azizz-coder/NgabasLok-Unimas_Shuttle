@@ -55,7 +55,7 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
         aria-haspopup="listbox"
         aria-label={`${t.themeSwitcherLabel}: ${activeName}`}
         data-testid="theme-switcher-btn"
-        className="min-h-[36px] px-2.5 py-1 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-colors cursor-pointer bg-[#2B3035] border-[#495057] text-[#DEE2E6] hover:text-white"
+        className="nl-theme-trigger min-h-[36px] px-2.5 py-1 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-colors cursor-pointer"
       >
         <span
           aria-hidden="true"
@@ -73,9 +73,9 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
           role="listbox"
           aria-label={t.themeSwitcherLabel}
           data-testid="theme-switcher-menu"
-          className="absolute top-[calc(100%+8px)] right-0 z-40 min-w-[190px] rounded-xl border shadow-lg overflow-hidden bg-white border-[#E9ECEF]"
+          className="nl-theme-menu absolute top-[calc(100%+8px)] right-0 z-40 min-w-[190px] rounded-xl border shadow-lg overflow-hidden"
         >
-          <p className="px-3 pt-2.5 pb-1 text-[10px] font-extrabold uppercase tracking-wide text-[#495057]">
+          <p className="nl-theme-menu-label px-3 pt-2.5 pb-1 text-[10px] font-extrabold uppercase tracking-wide">
             {t.themeSwitcherLabel}
           </p>
           {THEME_IDS.map((id) => {
@@ -87,15 +87,14 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
                 type="button"
                 role="option"
                 aria-selected={active}
+                data-active={active}
                 onClick={() => {
                   onThemeChange(id);
                   setOpen(false);
                 }}
                 data-testid={`theme-option-${id}`}
-                className={`w-full min-h-[42px] px-3 py-2 flex items-center justify-between gap-2 text-left text-xs font-bold cursor-pointer transition-colors ${
-                  active
-                    ? 'bg-[#EDF2FF] text-[#1C3FAA]'
-                    : 'text-[#212529] hover:bg-[#F8F9FA]'
+                className={`nl-theme-option w-full min-h-[42px] px-3 py-2 flex items-center justify-between gap-2 text-left text-xs font-bold cursor-pointer transition-colors ${
+                  active ? 'bg-[#EDF2FF] text-[#1C3FAA]' : 'text-[#212529] hover:bg-[#F8F9FA]'
                 }`}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
@@ -108,7 +107,7 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
                   />
                   <span className="truncate">{name}</span>
                 </span>
-                {active && <Check className="w-4 h-4 shrink-0 text-[#3B5BDB]" aria-hidden="true" />}
+                {active && <Check className="w-4 h-4 shrink-0" aria-hidden="true" />}
               </button>
             );
           })}
