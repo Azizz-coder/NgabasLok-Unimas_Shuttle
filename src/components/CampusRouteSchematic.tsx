@@ -407,6 +407,27 @@ export const CampusRouteSchematic: React.FC<CampusRouteSchematicProps> = ({
           <BusIcon className="inline w-3.5 h-3.5 -mt-0.5" aria-hidden="true" /> {t.schematicLegendBus}
         </span>
         <span className={highContrast ? 'text-[#FFE033]' : 'text-[#1C3FAA]'}>💡 {t.schematicNextStopLabel}: {nextStop}</span>
+        <span className="inline-flex items-center gap-1" data-testid="legend-outbound-arrow">
+          <svg viewBox="0 0 16 16" className="w-3.5 h-3.5 shrink-0" aria-hidden="true">
+            <path
+              d="M2 2.5 L14.5 8 L2 13.5 L5.5 8 Z"
+              fill={highContrast ? '#FFE033' : 'var(--nl-route, #3B5BDB)'}
+            />
+          </svg>
+          <span>{t.schematicLegendOutbound}</span>
+        </span>
+        <span className="inline-flex items-center gap-1" data-testid="legend-return-arrow">
+          <svg viewBox="0 0 16 16" className="w-3.5 h-3.5 shrink-0" aria-hidden="true">
+            <path
+              d="M2 2.5 L14.5 8 L2 13.5 L5.5 8 Z"
+              fill="none"
+              stroke={highContrast ? '#FFE033' : 'var(--nl-route, #3B5BDB)'}
+              strokeWidth="1.8"
+              strokeDasharray="2.5 1.5"
+            />
+          </svg>
+          <span>{t.schematicLegendReturn}</span>
+        </span>
         {sharedStop && (
           <span className={highContrast ? 'text-[#FFE033]' : 'text-[#5C3C00]'} data-testid="schematic-shared-stop-note">
             ▲■ {t.schematicPickupDropoffSame}

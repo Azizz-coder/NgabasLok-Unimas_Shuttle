@@ -52,6 +52,8 @@ export interface CopyBundle {
   schematicLegendPickup: string;
   schematicLegendDropoff: string;
   schematicLegendBus: string;
+  schematicLegendOutbound: string;
+  schematicLegendReturn: string;
   driverSimulateLoop: string;
   driverSimulatePlaying: string;
   driverSimulateHint: string;
@@ -231,6 +233,8 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     schematicLegendPickup: 'Pick-Up',
     schematicLegendDropoff: 'Drop-Off',
     schematicLegendBus: 'Bus Now (simulated)',
+    schematicLegendOutbound: 'Outbound arrow',
+    schematicLegendReturn: 'Return arrow (↺)',
     driverSimulateLoop: 'Simulate Loop',
     driverSimulatePlaying: 'Simulating Loop',
     driverSimulateHint: 'Auto-advances the bus around the active route.',
@@ -412,6 +416,8 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     schematicLegendPickup: 'Naik',
     schematicLegendDropoff: 'Turun',
     schematicLegendBus: 'Bas Sekarang (simulasi)',
+    schematicLegendOutbound: 'Arah pergi',
+    schematicLegendReturn: 'Arah pulang (↺)',
     driverSimulateLoop: 'Simulasi Pusingan',
     driverSimulatePlaying: 'Menjalankan Simulasi',
     driverSimulateHint: 'Bas bergerak automatik mengelilingi laluan aktif.',
@@ -593,6 +599,8 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     schematicLegendPickup: 'Naik',
     schematicLegendDropoff: 'Turun',
     schematicLegendBus: 'Bas Kinek (simulasi)',
+    schematicLegendOutbound: 'Arah pegi',
+    schematicLegendReturn: 'Arah balit (↺)',
     driverSimulateLoop: 'Simulasi Pusingan',
     driverSimulatePlaying: 'Simulasi Jalan',
     driverSimulateHint: 'Bas gerak sendiri pusing laluan aktif.',
@@ -774,6 +782,8 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     schematicLegendPickup: 'الصعود',
     schematicLegendDropoff: 'النزول',
     schematicLegendBus: 'الحافلة الآن (محاكاة)',
+    schematicLegendOutbound: 'اتجاه الذهاب',
+    schematicLegendReturn: 'اتجاه العودة (↺)',
     driverSimulateLoop: 'محاكاة الدورة',
     driverSimulatePlaying: 'المحاكاة قيد التشغيل',
     driverSimulateHint: 'تتقدم الحافلة تلقائياً حول المسار النشط.',
@@ -954,6 +964,8 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     schematicLegendPickup: '上车',
     schematicLegendDropoff: '下车',
     schematicLegendBus: '校巴当前位置（模拟）',
+    schematicLegendOutbound: '去程箭头',
+    schematicLegendReturn: '返程箭头 (↺)',
     driverSimulateLoop: '模拟环线行驶',
     driverSimulatePlaying: '模拟行驶中',
     driverSimulateHint: '校巴沿当前路线自动前进。',

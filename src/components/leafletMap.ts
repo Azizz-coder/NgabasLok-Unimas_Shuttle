@@ -1,4 +1,4 @@
-import type { Map as LeafletMap, LayerGroup, TileLayer } from 'leaflet';
+import type { Map as LeafletMap, LayerGroup, Marker, TileLayer } from 'leaflet';
 import { getRoadPath, getStopCoords } from '../data/shuttleData';
 import { TRANSLATIONS } from '../data/translations';
 import type { Language, RouteDefinition } from '../types/shuttle';
@@ -21,14 +21,16 @@ const ESRI_TILES =
 const ESRI_ATTRIBUTION =
   'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics';
 
-/** Marker offset (in degrees ~42 m) applied ONLY to duplicate-coordinate stops. */
-export const DUP_OFFSET = 0.00038;
+/** Marker offset (in degrees ~133 m) applied ONLY to duplicate-coordinate stops. */
+export const DUP_OFFSET = 0.0012;
 
 /** Zoom threshold at which all stop labels expand beside their numbered badges. */
 const DETAILED_ZOOM_THRESHOLD = 16;
 
 /** Zoom level used when focusing a specific stop from the checklist. */
 const FOCUS_ZOOM_LEVEL = 17;
+
+export type LegPhase = 'outbound' | 'return';
 
 export interface LeafletFocusRequest {
   stop: string;
@@ -63,10 +65,47 @@ function escapeHtml(value: string): string {
 }
 
 /**
+ * Computes CSS `rotate(deg)` angle in screen/layer pixel space for a right-
+ * pointing (+X) directional chevron moving from `from` to `to`.
+ * 0 deg = East, +90 deg = South, 180 deg = West, -90 deg = North.
+ */
+export function computePixelBearingDeg(
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+): number {
+  return (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
+}
+
+/**
+ * Tags a stop-to-stop leg (`stops[legIndex] -> stops[legIndex + 1]`) as
+ * `'outbound'` or `'return'` using the first `(Return)` or `(Terminal)` stop.
+ */
+export function getLegPhase(stops: string[], legIndex: number): LegPhase {
+  const firstReturnIdx = stops.findIndex((s) => /\((Return|Terminal)\)/i.test(s));
+  if (firstReturnIdx === -1) return 'outbound';
+  const returnStartStopIdx = Math.max(0, firstReturnIdx - 1);
+  return legIndex >= returnStartStopIdx ? 'return' : 'outbound';
+}
+
+/**
+ * Returns the index in `roadPath` where the return phase begins, or `-1`
+ * if the route has no `(Return)`/`(Terminal)` stop.
+ */
+export function getReturnPhaseStartPathIndex(
+  stops: string[],
+  stopPathIndices: number[],
+): number {
+  const firstReturnIdx = stops.findIndex((s) => /\((Return|Terminal)\)/i.test(s));
+  if (firstReturnIdx === -1) return -1;
+  const returnStartStopIdx = Math.max(0, firstReturnIdx - 1);
+  return stopPathIndices[returnStartStopIdx] ?? -1;
+}
+
+/**
  * Resolves the display coordinate for a stop occurrence. Primary stops
  * (dupIndex === 0) stay on their exact coordinates along the road polyline;
  * duplicate return/terminal stops get a small offset so both markers remain
- * visible and clickable.
+ * visible and clickable without overlapping hit targets.
  */
 export function resolveStopMarkerPosition(
   base: { lat: number; lng: number },
@@ -125,12 +164,31 @@ export async function buildLeafletMap(
     scrollWheelZoom: true,
   });
 
+  const arrowEntries: {
+    a: { lat: number; lng: number };
+    b: { lat: number; lng: number };
+    marker: Marker;
+  }[] = [];
+
+  const updateArrowRotations = () => {
+    for (const entry of arrowEntries) {
+      const pA = map.latLngToLayerPoint([entry.a.lat, entry.a.lng]);
+      const pB = map.latLngToLayerPoint([entry.b.lat, entry.b.lng]);
+      const deg = computePixelBearingDeg(pA, pB);
+      const el = entry.marker.getElement()?.querySelector('.nl-arrow');
+      if (el instanceof HTMLElement) {
+        el.style.transform = `rotate(${deg.toFixed(2)}deg)`;
+      }
+    }
+  };
+
   const syncZoomDetailClass = () => {
     const zoom = map.getZoom();
     container.classList.toggle(
       'nl-zoom-detailed',
       Number.isFinite(zoom) && zoom >= DETAILED_ZOOM_THRESHOLD,
     );
+    updateArrowRotations();
   };
   map.on('zoomend', syncZoomDetailClass);
 
@@ -140,8 +198,8 @@ export async function buildLeafletMap(
   osmLayer.addTo(map);
 
   const routeLayer: LayerGroup = L.layerGroup().addTo(map);
-  const markerLayer: LayerGroup = L.layerGroup().addTo(map);
   const arrowLayer: LayerGroup = L.layerGroup().addTo(map);
+  const markerLayer: LayerGroup = L.layerGroup().addTo(map);
 
   let fittedRoute: string | null = null;
   let lastHandledFocusSeq = -1;
@@ -151,33 +209,71 @@ export async function buildLeafletMap(
   const coord = (stop: string) => getStopCoords(stop);
 
   /**
-   * Chevron arrows along the road-following path so loop direction is
-   * obvious. Placed at regular waypoint intervals across the whole path.
+   * Adds directional chevrons along a polyline segment (`outbound` = solid
+   * filled chevron; `return` = hollow dashed chevron + subtle ↺ badge).
+   * Bearings are computed strictly in map pixel space (`latLngToLayerPoint`)
+   * along the forward travel vector `a -> b`.
    */
-  const addDirectionArrows = (path: { lat: number; lng: number }[]): void => {
-    if (path.length < 4) return;
-    const step = Math.max(4, Math.floor(path.length / 18));
+  const addDirectionArrows = (
+    path: { lat: number; lng: number }[],
+    phase: LegPhase,
+    stopPoints: { lat: number; lng: number }[],
+  ): void => {
+    if (path.length < 3) return;
+    const targetCount = phase === 'return' ? 8 : 14;
+    const step = Math.max(3, Math.floor(path.length / targetCount));
+    const nearAnyStop = (pt: { lat: number; lng: number }) =>
+      stopPoints.some(
+        (s) => Math.abs(s.lat - pt.lat) < 0.00045 && Math.abs(s.lng - pt.lng) < 0.00045,
+      );
+
     for (let i = step; i < path.length - 1; i += step) {
       const a = path[i - 1];
-      const b = path[i];
-      const angle =
-        (Math.atan2(b.lng - a.lng, b.lat - a.lat) * 180) / Math.PI;
-      L.marker([a.lat, a.lng], {
+      let b = path[i];
+      if (a.lat === b.lat && a.lng === b.lng && i + 1 < path.length) {
+        b = path[i + 1];
+      }
+      if (a.lat === b.lat && a.lng === b.lng) continue;
+      if (nearAnyStop(a)) continue;
+
+      const mid = { lat: (a.lat + b.lat) / 2, lng: (a.lng + b.lng) / 2 };
+      const pA = map.latLngToLayerPoint([a.lat, a.lng]);
+      const pB = map.latLngToLayerPoint([b.lat, b.lng]);
+      const deg = computePixelBearingDeg(pA, pB);
+
+      const svgPath =
+        phase === 'outbound'
+          ? '<path d="M2 2.5 L14.5 8 L2 13.5 L5.5 8 Z" />'
+          : '<path d="M2 2.5 L14.5 8 L2 13.5 L5.5 8 Z" />';
+      const retTag =
+        phase === 'return'
+          ? '<span class="nl-arrow-ret-tag" aria-hidden="true">↺</span>'
+          : '';
+
+      const arrowMarker = L.marker([mid.lat, mid.lng], {
         interactive: false,
         keyboard: false,
         icon: L.divIcon({
           className: 'nl-arrow-wrap',
-          html: '<span class="nl-arrow" style="transform: rotate(0deg)"></span>',
-          iconSize: [14, 14],
-          iconAnchor: [7, 7],
+          html: `<span class="nl-arrow nl-arrow-${phase}" style="transform: rotate(${deg.toFixed(2)}deg)"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">${svgPath}</svg></span>${retTag}`,
+          iconSize: [16, 16],
+          iconAnchor: [8, 8],
         }),
         zIndexOffset: -500,
-      })
-        .on('add', (e) => {
-          const el = (e.target as L.Marker).getElement()?.querySelector('.nl-arrow');
-          if (el instanceof HTMLElement) el.style.transform = `rotate(${-angle}deg)`;
-        })
-        .addTo(arrowLayer);
+      });
+
+      arrowMarker.on('add', () => {
+        const p1 = map.latLngToLayerPoint([a.lat, a.lng]);
+        const p2 = map.latLngToLayerPoint([b.lat, b.lng]);
+        const currentDeg = computePixelBearingDeg(p1, p2);
+        const el = arrowMarker.getElement()?.querySelector('.nl-arrow');
+        if (el instanceof HTMLElement) {
+          el.style.transform = `rotate(${currentDeg.toFixed(2)}deg)`;
+        }
+      });
+
+      arrowMarker.addTo(arrowLayer);
+      arrowEntries.push({ a, b, marker: arrowMarker });
     }
   };
 
@@ -255,22 +351,69 @@ export async function buildLeafletMap(
 
       isClearingLayers = true;
       routeLayer.clearLayers();
-      markerLayer.clearLayers();
       arrowLayer.clearLayers();
+      markerLayer.clearLayers();
+      arrowEntries.length = 0;
       isClearingLayers = false;
 
       if (roadPath.length < 2) return;
 
+      // Fit bounds once per route BEFORE adding arrows so pixel-space
+      // bearings read the active map projection cleanly.
+      const routeKey = `${route.id}:${route.stops.length}:${roadPath.length}`;
+      if (fittedRoute !== routeKey) {
+        fittedRoute = routeKey;
+        map.fitBounds(
+          L.latLngBounds(roadPath.map((c) => [c.lat, c.lng] as [number, number])),
+          { padding: [28, 28] },
+        );
+        syncZoomDetailClass();
+      }
+
       const stopPathIndices = computeStopPathIndices(route.stops, roadPath);
+      const returnStartPathIdx = getReturnPhaseStartPathIndex(route.stops, stopPathIndices);
 
-      // Full route: road-following polyline through every intermediate point.
-      L.polyline(
-        roadPath.map((c) => [c.lat, c.lng] as [number, number]),
-        { color: 'var(--nl-route)', weight: 5, opacity: 0.9, className: 'nl-route-line' },
-      ).addTo(routeLayer);
+      const outboundPath =
+        returnStartPathIdx > 0 ? roadPath.slice(0, returnStartPathIdx + 1) : roadPath;
+      const returnPath =
+        returnStartPathIdx >= 0 && returnStartPathIdx < roadPath.length - 1
+          ? roadPath.slice(returnStartPathIdx)
+          : [];
 
-      // Directional chevrons along the loop.
-      addDirectionArrows(roadPath);
+      // Outbound primary route stroke (solid).
+      if (outboundPath.length >= 2) {
+        L.polyline(
+          outboundPath.map((c) => [c.lat, c.lng] as [number, number]),
+          {
+            color: 'var(--nl-route)',
+            weight: 5,
+            opacity: 0.92,
+            className: 'nl-route-line nl-route-outbound',
+          },
+        ).addTo(routeLayer);
+      }
+
+      // Return leg stroke (dashed) so outbound vs return loop phases read clearly.
+      if (returnPath.length >= 2) {
+        L.polyline(
+          returnPath.map((c) => [c.lat, c.lng] as [number, number]),
+          {
+            color: 'var(--nl-route)',
+            weight: 4.5,
+            opacity: 0.85,
+            dashArray: '10 6',
+            className: 'nl-route-line nl-route-return',
+          },
+        ).addTo(routeLayer);
+      }
+
+      const stopCoordsList = route.stops
+        .map((s) => coord(s))
+        .filter((c): c is { lat: number; lng: number } => c !== null);
+
+      // Directional chevrons: solid filled outbound vs dashed hollow return.
+      addDirectionArrows(outboundPath, 'outbound', stopCoordsList);
+      addDirectionArrows(returnPath, 'return', stopCoordsList);
 
       // Heading-off leg (current -> next, road-following) pulses on top.
       const legPath = roadSegmentBetween(
@@ -295,7 +438,7 @@ export async function buildLeafletMap(
       // ALL stops 1..N. Primary stops stay on their exact coordinates; only
       // duplicate-coordinate return/terminal stops receive DUP_OFFSET.
       const seenCoords = new Map<string, number>();
-      const markersByStop = new Map<string, L.Marker>();
+      const markersByStop = new Map<string, Marker>();
 
       route.stops.forEach((stop, idx) => {
         const base = coord(stop);
@@ -334,6 +477,8 @@ export async function buildLeafletMap(
         ].filter(Boolean);
 
         const marker = L.marker([c.lat, c.lng], {
+          interactive: true,
+          bubblingMouseEvents: false,
           icon: L.divIcon({
             className: 'nl-marker-wrap',
             html: markerHtml({
@@ -348,8 +493,8 @@ export async function buildLeafletMap(
               label: `${idx + 1}. ${short}`,
               sublabel,
             }),
-            iconSize: [26, 26],
-            iconAnchor: [13, 13],
+            iconSize: [28, 28],
+            iconAnchor: [14, 14],
           }),
           keyboard: true,
           title: `${idx + 1}. ${stop}`,
@@ -360,10 +505,10 @@ export async function buildLeafletMap(
               : isNext
                 ? 800
                 : isPickup || isDropoff
-                  ? 400
+                  ? 500
                   : isReturn
                     ? 100
-                    : 0,
+                    : 200 + (route.stops.length - idx),
         });
         marker.on('click', () => {
           openPopupStop = stop;
@@ -376,7 +521,7 @@ export async function buildLeafletMap(
         });
         marker.bindTooltip(
           `<strong>${idx + 1}. ${escapeHtml(stop)}</strong>${statusTags.length ? `<br/><span class="nl-popup-sub">${escapeHtml(statusTags.join(' · '))}</span>` : ''}`,
-          { direction: 'top', offset: [0, -12], className: 'nl-stop-tooltip' },
+          { direction: 'top', offset: [0, -14], className: 'nl-stop-tooltip' },
         );
         marker.bindPopup(
           `<strong>${idx + 1}. ${escapeHtml(stop)}</strong><br/><span class="nl-popup-sub">${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}</span>`,
@@ -384,17 +529,6 @@ export async function buildLeafletMap(
         marker.addTo(markerLayer);
         markersByStop.set(stop, marker);
       });
-
-      // Fit bounds once per route so panning stays user-controlled after.
-      const routeKey = `${route.id}:${route.stops.length}:${roadPath.length}`;
-      if (fittedRoute !== routeKey) {
-        fittedRoute = routeKey;
-        map.fitBounds(
-          L.latLngBounds(roadPath.map((c) => [c.lat, c.lng] as [number, number])),
-          { padding: [28, 28] },
-        );
-        syncZoomDetailClass();
-      }
 
       // Checklist click-to-focus: pan/zoom to the clicked stop and open its
       // popup after fitBounds so route switches/initial mounts never override it.

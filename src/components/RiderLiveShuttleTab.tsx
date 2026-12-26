@@ -131,29 +131,29 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
   const formatSnapDistance = (metres: number) =>
     metres >= 1000 ? `${(metres / 1000).toFixed(1)} km` : `${Math.round(metres)} m`;
 
-  // "Use this stop" sets the Origin/Destination selector to the place whose
-  // mapped stop matches the snapped stop, so the stepper, ETA, and map
-  // markers all follow the suggestion. The button only appears when the
-  // snap suggests a DIFFERENT stop than the currently selected mapping —
-  // no pointless "swap to what you already picked" (e.g. PITAS -> BRC).
+  // "Use this stop" applies the nearest snapped stop when it differs from the
+  // current mapping, and focuses the stop on the Leaflet map.
   const findPlaceForStop = (stopName: string): CampusPlace | null =>
     CAMPUS_PLACES.find((p) => p.mappedStops[activeRouteId] === stopName) ?? null;
 
-  const canUsePickupSnap =
-    pickupSnap !== null && pickupSnap.stopName !== pickupMappedStop;
-  const canUseDropoffSnap =
-    dropoffSnap !== null && dropoffSnap.stopName !== dropoffMappedStop;
-
   const handleUseSnapStop = (target: 'origin' | 'dest', stopName: string) => {
-    const place = findPlaceForStop(stopName);
-    if (!place) return;
-    if (target === 'origin') {
-      setOriginCat(place.category);
-      onPickupChange(place.id, place.bays[0]);
-    } else {
-      setDestCat(place.category);
-      onDropoffChange(place.id, place.bays[0]);
+    const currentMapped = target === 'origin' ? pickupMappedStop : dropoffMappedStop;
+    if (stopName !== currentMapped) {
+      const place = findPlaceForStop(stopName);
+      if (place) {
+        if (target === 'origin') {
+          setOriginCat(place.category);
+          onPickupChange(place.id, place.bays[0]);
+        } else {
+          setDestCat(place.category);
+          onDropoffChange(place.id, place.bays[0]);
+        }
+      }
     }
+    setFocusedStopRequest((prev) => ({
+      stop: stopName,
+      seq: (prev?.seq ?? 0) + 1,
+    }));
   };
 
   const pickupStopIndex = Math.max(0, activeRoute.stops.indexOf(pickupMappedStop));
@@ -688,7 +688,7 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
                           </span>
                         )}
                       </p>
-                      {canUsePickupSnap && findPlaceForStop(pickupSnap.stopName) && (
+                      {findPlaceForStop(pickupSnap.stopName) && (
                         <button
                           type="button"
                           onClick={() => handleUseSnapStop('origin', pickupSnap.stopName)}
@@ -724,7 +724,7 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
                           </span>
                         )}
                       </p>
-                      {canUseDropoffSnap && findPlaceForStop(dropoffSnap.stopName) && (
+                      {findPlaceForStop(dropoffSnap.stopName) && (
                         <button
                           type="button"
                           onClick={() => handleUseSnapStop('dest', dropoffSnap.stopName)}

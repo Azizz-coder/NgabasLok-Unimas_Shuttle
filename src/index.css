@@ -642,15 +642,20 @@ html.oku-high-contrast {
 
 /* --- DivIcon markers: compact numbered badges at overview zoom; labels
    expand for Bus Now / Next stop / Selected, on hover/focus, or zoom >= 16 --- */
-.nl-marker-wrap { background: transparent; border: 0; }
+.nl-marker-wrap {
+  background: transparent;
+  border: 0;
+  pointer-events: auto !important;
+}
 .nl-map-marker {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   cursor: pointer;
+  pointer-events: auto;
 }
 .nl-marker-dot {
   position: relative;
@@ -658,8 +663,8 @@ html.oku-high-contrast {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: var(--nl-marker-bg);
   color: var(--nl-marker-text);
@@ -669,6 +674,7 @@ html.oku-high-contrast {
   font-size: 10px;
   font-weight: 800;
   line-height: 1;
+  pointer-events: auto;
 }
 .nl-marker-label {
   display: none;
@@ -831,15 +837,50 @@ html[data-theme] .bg-\[\#F4C430\].text-\[\#212529\].border-\[\#E0B020\] {
 
 
 /* --- Directional chevrons + Start/Return/Role badges (Leaflet map) --- */
-.nl-arrow-wrap { background: transparent; border: 0; }
+.nl-arrow-wrap {
+  background: transparent;
+  border: 0;
+  pointer-events: none !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
 .nl-arrow {
-  display: block;
-  width: 0;
-  height: 0;
-  border-top: 5px solid transparent;
-  border-bottom: 5px solid transparent;
-  border-left: 9px solid var(--nl-marker-border);
-  filter: drop-shadow(0 0 1.5px var(--nl-marker-halo));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  transform-origin: center center;
+  pointer-events: none;
+}
+.nl-arrow-outbound svg path {
+  fill: var(--nl-route);
+  stroke: var(--nl-marker-halo);
+  stroke-width: 1.2px;
+}
+.nl-arrow-return svg path {
+  fill: var(--nl-marker-bg);
+  stroke: var(--nl-route);
+  stroke-width: 1.8px;
+  stroke-dasharray: 2.5 1.5;
+}
+.nl-arrow-ret-tag {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--nl-marker-bg);
+  color: var(--nl-route);
+  border: 1px solid var(--nl-route);
+  font-size: 7px;
+  font-weight: 900;
+  line-height: 9px;
+  text-align: center;
+  pointer-events: none;
 }
 .nl-badge {
   position: absolute;
@@ -855,6 +896,7 @@ html[data-theme] .bg-\[\#F4C430\].text-\[\#212529\].border-\[\#E0B020\] {
   font-size: 8px;
   font-weight: 900;
   line-height: 1;
+  pointer-events: none;
 }
 .nl-role-pin {
   position: absolute;
@@ -869,6 +911,7 @@ html[data-theme] .bg-\[\#F4C430\].text-\[\#212529\].border-\[\#E0B020\] {
   background: var(--nl-marker-bg);
   color: var(--nl-marker-text);
   box-shadow: 0 0 0 1px var(--nl-marker-border);
+  pointer-events: none;
 }
 .nl-role-pickup { color: var(--theme-success-soft-text); }
 .nl-role-dropoff { color: var(--theme-danger-text); }
@@ -924,11 +967,10 @@ html[data-theme] .nl-beacon {
 }
 html[data-theme] .nl-marker-next .nl-marker-dot { border-color: #101418; }
 
-/* Chevrons: stronger halo-backed stroke so they never blend into the route
-   polyline on dark themes or satellite tiles. */
+/* Chevrons: halo-backed filter so solid outbound & dashed hollow return
+   chevrons remain sharp over dark themes and satellite tiles. */
 html[data-theme] .nl-arrow {
-  border-left-color: var(--nl-route);
-  filter: drop-shadow(0 0 2px var(--nl-marker-halo)) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6));
+  filter: drop-shadow(0 0 2px var(--nl-marker-halo)) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.55));
 }
 
 /* Leaflet popup close button + bar controls: theme-following (default

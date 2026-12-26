@@ -57,15 +57,16 @@ export const ROUTES: Record<RouteId, RouteDefinition> = {
       ZH: '2号线 — Rafflesia宿舍与Desa Ilmu环线',
     },
     subtitle: {
-      EN: 'Rafflesia · Asma Cake House · Pusat Info · Dahlia · FSTS · BHEPA · Lake View · Cempaka',
-      BM: 'Rafflesia · Asma Cake House · Pusat Info · Dahlia · FSTS · BHEPA · Lake View · Cempaka',
-      Sarawak: 'Rafflesia · Asma Cake House · Pusat Info · Dahlia · FSTS · BHEPA · Lake View · Cempaka',
-      AR: 'رافليسيا · أسما كيك هاوس · مركز المعلومات · داليا · FSTS · BHEPA · Lake View · تشيمباكا',
-      ZH: 'Rafflesia · Asma Cake House · 信息中心 · Dahlia · FSTS · BHEPA · Lake View · Cempaka',
+      EN: 'Rafflesia · Asma Cake House · Desa Ilmu 12 · Pusat Info · Dahlia · FSTS · BHEPA · Lake View · Cempaka',
+      BM: 'Rafflesia · Asma Cake House · Desa Ilmu 12 · Pusat Info · Dahlia · FSTS · BHEPA · Lake View · Cempaka',
+      Sarawak: 'Rafflesia · Asma Cake House · Desa Ilmu 12 · Pusat Info · Dahlia · FSTS · BHEPA · Lake View · Cempaka',
+      AR: 'رافليسيا · أسما كيك هاوس · ديسا علمو 12 · مركز المعلومات · داليا · FSTS · BHEPA · Lake View · تشيمباكا',
+      ZH: 'Rafflesia · Asma Cake House · Desa Ilmu 12 · 信息中心 · Dahlia · FSTS · BHEPA · Lake View · Cempaka',
     },
     stops: [
       'Rafflesia Bus Stop',
       'Asma Cake House',
+      'Desa Ilmu 12',
       'Pusat Info',
       'Perhentian Bas Dahlia',
       'FSTS',
@@ -107,6 +108,7 @@ export const STOP_COORDS: Record<string, { lat: number; lng: number }> = {
   'Pusat Info (Terminal)': { lat: 1.4603123855574085, lng: 110.4539731433391 },
   'Rafflesia Bus Stop': { lat: 1.4466659446474421, lng: 110.45540594071244 },
   'Asma Cake House': { lat: 1.4517765760936772, lng: 110.45413986588449 },
+  'Desa Ilmu 12': { lat: 1.4547371008575536, lng: 110.4554464407281 },
   'Rafflesia Bus Stop (Return)': { lat: 1.4466659446474421, lng: 110.45540594071244 },
 };
 
@@ -326,27 +328,27 @@ export const ROAD_WAYPOINTS: Record<RouteId, Record<string, { lat: number; lng: 
       { lat: 1.450595, lng: 110.454498 },
       { lat: 1.45126, lng: 110.455081 },
     ],
-    // Asma Cake House -> Pusat Info: Jalan Desa Ilmu -> Jalan Datuk Mohd. Musa -> Jambatan Ilmu -> Jalan Belian.
-    'Asma Cake House->Pusat Info': [
+    // Asma Cake House -> Desa Ilmu 12: Jalan Desa Ilmu -> Lorong Desa Ilmu 12.
+    'Asma Cake House->Desa Ilmu 12': [
       { lat: 1.45126, lng: 110.455081 },
-      { lat: 1.451934, lng: 110.455634 },
-      { lat: 1.452608, lng: 110.456186 },
-      { lat: 1.453283, lng: 110.456739 },
-      { lat: 1.453957, lng: 110.457291 },
-      { lat: 1.454631, lng: 110.457844 },
-      { lat: 1.455013, lng: 110.457399 },
-      { lat: 1.455396, lng: 110.456954 },
-      { lat: 1.455895, lng: 110.456738 },
-      { lat: 1.456394, lng: 110.456522 },
-      { lat: 1.456566, lng: 110.4564 },
-      { lat: 1.456829, lng: 110.456014 },
-      { lat: 1.456964, lng: 110.455665 },
-      { lat: 1.457035, lng: 110.455135 },
+      { lat: 1.451933, lng: 110.455635 },
+      { lat: 1.452606, lng: 110.45619 },
+      { lat: 1.453279, lng: 110.456744 },
+      { lat: 1.453889, lng: 110.456013 },
+      { lat: 1.454498, lng: 110.455283 },
+    ],
+    // Desa Ilmu 12 -> Pusat Info: Lorong Desa Ilmu 12B -> Jalan Datuk Mohd. Musa -> Jambatan Ilmu -> Jalan Belian.
+    'Desa Ilmu 12->Pusat Info': [
+      { lat: 1.455197, lng: 110.455852 },
+      { lat: 1.455657, lng: 110.456257 },
+      { lat: 1.455917, lng: 110.456397 },
+      { lat: 1.456276, lng: 110.455973 },
+      { lat: 1.456635, lng: 110.45555 },
       { lat: 1.457001, lng: 110.454731 },
       { lat: 1.456829, lng: 110.454587 },
       { lat: 1.456755, lng: 110.453983 },
       { lat: 1.457155, lng: 110.453947 },
-      { lat: 1.457248, lng: 110.454525 },
+      { lat: 1.457257, lng: 110.454515 },
       { lat: 1.457182, lng: 110.453714 },
       { lat: 1.457907, lng: 110.453706 },
       { lat: 1.458631, lng: 110.453699 },
@@ -616,11 +618,18 @@ export const CAMPUS_LANDMARKS: CampusLandmark[] = [
   { id: 'sakura', name: 'Sakura College', lat: 1.4694411861869876, lng: 110.42990014963577 },
   { id: 'fcsit', name: 'FCSIT', lat: 1.4682630773796381, lng: 110.42903870278089 },
   { id: 'feng', name: 'FENG (Engineering)', lat: 1.467883, lng: 110.427952 },
+  { id: 'pavi', name: 'Pavi (Student Pavilion)', lat: 1.468231403549109, lng: 110.43043735501573 },
+  { id: 'faca', name: 'FSGK / FACA (Applied & Creative Arts)', lat: 1.4641783412025955, lng: 110.4282931479952 },
+  { id: 'fssk', name: 'FSSK (Social Sciences)', lat: 1.4641783412025955, lng: 110.4282931479952 },
+  { id: 'flc', name: 'Faculty of Language (FLC / PPK)', lat: 1.4641783412025955, lng: 110.4282931479952 },
+  { id: 'detar', name: 'DeTAR Putra', lat: 1.4666919744937161, lng: 110.42606863895362 },
+  { id: 'desa-ilmu-12', name: 'Desa Ilmu 12', lat: 1.4547371008575536, lng: 110.4554464407281 },
 ];
 
 /** Finds a landmark by place id (CAMPUS_LANDMARKS share ids with CAMPUS_PLACES where applicable). */
 export function findLandmark(id: string): CampusLandmark | null {
-  return CAMPUS_LANDMARKS.find((l) => l.id === id) ?? null;
+  const key = id === 'fsgk' ? 'faca' : id === 'bungaraya' ? 'brc' : id;
+  return CAMPUS_LANDMARKS.find((l) => l.id === key) ?? null;
 }
 
 /**
@@ -742,7 +751,7 @@ export const CAMPUS_PLACES: CampusPlace[] = [
   },
   {
     id: 'faca',
-    name: 'FACA / FAB (Applied & Creative Arts)',
+    name: 'FSGK / FACA / FAB (Applied & Creative Arts)',
     category: 'faculty',
     bays: ['FAB Main Bus Bay', 'Studio Gate'],
     mappedStops: { route1: 'FAB', route2: 'Pusat Info' },
@@ -756,7 +765,7 @@ export const CAMPUS_PLACES: CampusPlace[] = [
   },
   {
     id: 'flc',
-    name: 'FLC / PPK (Language & Comm)',
+    name: 'Faculty of Language (FLC / PPK)',
     category: 'faculty',
     bays: ['Main Foyer Bay', 'Pusat Info Shelter'],
     mappedStops: { route1: 'Pusat Info', route2: 'Pusat Info' },
@@ -796,6 +805,20 @@ export const CAMPUS_PLACES: CampusPlace[] = [
     category: 'other',
     bays: ['DeTAR VIP Bay', 'Pusat Info Bay'],
     mappedStops: { route1: 'Pusat Info', route2: 'Pusat Info' },
+  },
+  {
+    id: 'asma-cake-house',
+    name: 'Asma Cake House',
+    category: 'other',
+    bays: ['Roadside Bay'],
+    mappedStops: { route1: 'Pusat Info', route2: 'Asma Cake House' },
+  },
+  {
+    id: 'desa-ilmu-12',
+    name: 'Desa Ilmu 12',
+    category: 'other',
+    bays: ['Lorong Desa Ilmu 12 Bay'],
+    mappedStops: { route1: 'Pusat Info', route2: 'Desa Ilmu 12' },
   },
 ];
 
@@ -887,7 +910,12 @@ export const STOP_INFO: Record<string, StopInfo> = {
   'Asma Cake House': {
     landmark: { EN: 'Local landmark: Asma Cake House front', BM: 'Mercu tanda: Hadapan Asma Cake House', Sarawak: 'Depan kedai Asma Cake', AR: 'معلم محلي: أمام Asma Cake House', ZH: '地标：Asma Cake House 门前' },
     shelter: { EN: 'Roadside bay, no shelter', BM: 'Bay tepi jalan, tiada perlindungan', Sarawak: 'Bay tepi jalan, sik dak pondok', AR: 'رصيف على الطريق، بلا مظلة', ZH: '路边停靠湾，无遮挡' },
-    placeIds: ['rafflesia'],
+    placeIds: ['asma-cake-house', 'rafflesia'],
+  },
+  'Desa Ilmu 12': {
+    landmark: { EN: 'Lorong Desa Ilmu 12 residential pickup point', BM: 'Titik naik kawasan perumahan Lorong Desa Ilmu 12', Sarawak: 'Tempat naik bas Lorong Desa Ilmu 12', AR: 'نقطة صعود حي ديسا علمو 12', ZH: 'Desa Ilmu 12 住宅区候车点' },
+    shelter: { EN: 'Roadside stop along Lorong Desa Ilmu 12', BM: 'Hentian tepi jalan di Lorong Desa Ilmu 12', Sarawak: 'Hentian tepi jalan Lorong Desa Ilmu 12', AR: 'موقف جانبي على طريق ديسا علمو 12', ZH: 'Lorong Desa Ilmu 12 路边停靠站' },
+    placeIds: ['desa-ilmu-12', 'rafflesia'],
   },
   'Rafflesia Bus Stop (Return)': {
     landmark: { EN: 'Rafflesia loop return point', BM: 'Titik pulang laluan Rafflesia', Sarawak: 'Titik pulang Rafflesia', AR: 'نقطة عودة رافليسيا', ZH: 'Rafflesia 环线返程点' },

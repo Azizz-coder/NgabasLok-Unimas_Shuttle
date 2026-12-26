@@ -15,7 +15,10 @@ import {
 } from '../data/shuttleData';
 import {
   DUP_OFFSET,
+  computePixelBearingDeg,
   computeStopPathIndices,
+  getLegPhase,
+  getReturnPhaseStartPathIndex,
   resolveStopMarkerPosition,
   roadSegmentBetween,
 } from '../components/leafletMap';
@@ -218,7 +221,7 @@ test('FCSIT and FENG snap to their distinct nearest stops, not FAB', () => {
 
 test('exact stop coordinates and route sequences match the specification', () => {
   assert.equal(ROUTES.route1.stops.length, 11);
-  assert.equal(ROUTES.route2.stops.length, 9);
+  assert.equal(ROUTES.route2.stops.length, 10);
   assert.deepEqual(ROUTES.route1.stops, [
     'Pusat Info',
     'FAB',
@@ -235,6 +238,7 @@ test('exact stop coordinates and route sequences match the specification', () =>
   assert.deepEqual(ROUTES.route2.stops, [
     'Rafflesia Bus Stop',
     'Asma Cake House',
+    'Desa Ilmu 12',
     'Pusat Info',
     'Perhentian Bas Dahlia',
     'FSTS',
@@ -262,9 +266,9 @@ test('exact stop coordinates and route sequences match the specification', () =>
     getStopCoords('Rafflesia Bus Stop (Return)'),
     getStopCoords('Rafflesia Bus Stop'),
   );
-  // Route 2 stops 4–8 share Route 1 stops 4–8 coordinates.
+  // Route 2 stops 5–9 (Dahlia..Cempaka) share Route 1 stops 4–8 coordinates.
   for (let i = 3; i <= 7; i++) {
-    assert.deepEqual(getStopCoords(ROUTES.route2.stops[i]), getStopCoords(ROUTES.route1.stops[i]));
+    assert.deepEqual(getStopCoords(ROUTES.route2.stops[i + 1]), getStopCoords(ROUTES.route1.stops[i]));
   }
   // Lock exact verified WGS84 stop coordinates.
   const exactStops: Record<string, { lat: number; lng: number }> = {
@@ -279,6 +283,7 @@ test('exact stop coordinates and route sequences match the specification', () =>
     'BRC Bus Stop': { lat: 1.4677700945552412, lng: 110.43639119276297 },
     'Rafflesia Bus Stop': { lat: 1.4466659446474421, lng: 110.45540594071244 },
     'Asma Cake House': { lat: 1.4517765760936772, lng: 110.45413986588449 },
+    'Desa Ilmu 12': { lat: 1.4547371008575536, lng: 110.4554464407281 },
   };
   for (const [stop, coords] of Object.entries(exactStops)) {
     assert.deepEqual(getStopCoords(stop), coords, `stop coords mismatch for ${stop}`);
@@ -426,7 +431,7 @@ test('road path follows waypoints instead of straight chords', () => {
   }
 });
 
-test('all 11 UNIMAS campus landmark coordinates match verified WGS84 values', () => {
+test('all UNIMAS campus landmark coordinates match verified WGS84 values and snap accurately', () => {
   const expectedLandmarks: Record<string, { lat: number; lng: number }> = {
     feng: { lat: 1.467883, lng: 110.427952 },
     fcsit: { lat: 1.4682630773796381, lng: 110.42903870278089 },
@@ -439,12 +444,63 @@ test('all 11 UNIMAS campus landmark coordinates match verified WGS84 values', ()
     feb: { lat: 1.4640356245081445, lng: 110.4302756588151 },
     kenanga: { lat: 1.4655829022819107, lng: 110.45350696615348 },
     seroja: { lat: 1.459399, lng: 110.449112 },
+    pavi: { lat: 1.468231403549109, lng: 110.43043735501573 },
+    faca: { lat: 1.4641783412025955, lng: 110.4282931479952 },
+    fsgk: { lat: 1.4641783412025955, lng: 110.4282931479952 },
+    fssk: { lat: 1.4641783412025955, lng: 110.4282931479952 },
+    flc: { lat: 1.4641783412025955, lng: 110.4282931479952 },
+    detar: { lat: 1.4666919744937161, lng: 110.42606863895362 },
+    'desa-ilmu-12': { lat: 1.4547371008575536, lng: 110.4554464407281 },
   };
   for (const [id, coords] of Object.entries(expectedLandmarks)) {
     const lm = findLandmark(id);
     assert.ok(lm, `missing landmark ${id}`);
     assert.equal(lm.lat, coords.lat, `${id} lat mismatch`);
     assert.equal(lm.lng, coords.lng, `${id} lng mismatch`);
+  }
+
+  // Nearest-stop snapping for newly added landmarks on both routes.
+  const paviSnap = snapToNearestStop(findLandmark('pavi')!, 'route1');
+  assert.equal(paviSnap?.stopName, 'Perhentian Bas Cempaka');
+  assert.ok(paviSnap && paviSnap.distanceMetres < 300);
+
+  for (const id of ['faca', 'fsgk', 'fssk', 'flc'] as const) {
+    const snap = snapToNearestStop(findLandmark(id)!, 'route1');
+    assert.equal(snap?.stopName, 'Perhentian Lake View');
+    assert.ok(snap && snap.distanceMetres < 350);
+  }
+
+  const detarSnap = snapToNearestStop(findLandmark('detar')!, 'route1');
+  assert.equal(detarSnap?.stopName, 'BHEPA');
+  assert.ok(detarSnap && detarSnap.distanceMetres < 250);
+
+  const di12Snap = snapToNearestStop(findLandmark('desa-ilmu-12')!, 'route2');
+  assert.equal(di12Snap?.stopName, 'Desa Ilmu 12');
+  assert.equal(di12Snap?.distanceMetres, 0);
+});
+
+test('computePixelBearingDeg points East/South/West/North along screen travel vector', () => {
+  assert.equal(computePixelBearingDeg({ x: 0, y: 0 }, { x: 10, y: 0 }), 0);
+  assert.equal(computePixelBearingDeg({ x: 0, y: 0 }, { x: 0, y: 10 }), 90);
+  assert.equal(computePixelBearingDeg({ x: 0, y: 0 }, { x: -10, y: 0 }), 180);
+  assert.equal(computePixelBearingDeg({ x: 0, y: 0 }, { x: 0, y: -10 }), -90);
+});
+
+test('getLegPhase and getReturnPhaseStartPathIndex split outbound vs return legs', () => {
+  assert.equal(getLegPhase(ROUTES.route1.stops, 0), 'outbound');
+  assert.equal(getLegPhase(ROUTES.route1.stops, 7), 'outbound');
+  assert.equal(getLegPhase(ROUTES.route1.stops, 8), 'return');
+  assert.equal(getLegPhase(ROUTES.route1.stops, 9), 'return');
+
+  assert.equal(getLegPhase(ROUTES.route2.stops, 0), 'outbound');
+  assert.equal(getLegPhase(ROUTES.route2.stops, 7), 'outbound');
+  assert.equal(getLegPhase(ROUTES.route2.stops, 8), 'return');
+
+  for (const routeId of ['route1', 'route2'] as const) {
+    const path = getRoadPath(routeId);
+    const stopIndices = computeStopPathIndices(ROUTES[routeId].stops, path);
+    const retIdx = getReturnPhaseStartPathIndex(ROUTES[routeId].stops, stopIndices);
+    assert.ok(retIdx > 0 && retIdx < path.length - 1, `${routeId}: invalid return split ${retIdx}`);
   }
 });
 
