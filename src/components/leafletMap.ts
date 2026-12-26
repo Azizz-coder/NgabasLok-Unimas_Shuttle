@@ -27,6 +27,9 @@ export const DUP_OFFSET = 0.0012;
 /** Zoom threshold at which all stop labels expand beside their numbered badges. */
 const DETAILED_ZOOM_THRESHOLD = 16;
 
+/** Below this zoom, per-leg chevron divIcons are hidden (lean overview). */
+const CHEVRON_ZOOM_THRESHOLD = 15;
+
 /** Zoom level used when focusing a specific stop from the checklist. */
 const FOCUS_ZOOM_LEVEL = 17;
 
@@ -195,10 +198,12 @@ export async function buildLeafletMap(
 
   const syncZoomDetailClass = () => {
     const zoom = map.getZoom();
-    container.classList.toggle(
-      'nl-zoom-detailed',
-      Number.isFinite(zoom) && zoom >= DETAILED_ZOOM_THRESHOLD,
-    );
+    const detailed = Number.isFinite(zoom) && zoom >= DETAILED_ZOOM_THRESHOLD;
+    container.classList.toggle('nl-zoom-detailed', detailed);
+    // Lean zoom (< 15): hide per-leg chevron divIcons so the overview map
+    // shows only the pulsing next-leg polyline + Start/Return badges —
+    // no scattered arrows. Bearings still re-sync for when they reappear.
+    container.classList.toggle('nl-zoom-lean', !detailed && zoom < CHEVRON_ZOOM_THRESHOLD);
     updateArrowRotations();
   };
   map.on('zoomend', syncZoomDetailClass);
@@ -551,8 +556,11 @@ export async function buildLeafletMap(
               sublabel,
               labelLeft,
             }),
-            iconSize: [28, 28],
-            iconAnchor: [14, 14],
+            // 40px hit target (visual dot stays 28px; padding is transparent)
+            // so touch taps and clicks land reliably even with neighboring
+            // markers or expanded labels nearby.
+            iconSize: [40, 40],
+            iconAnchor: [20, 20],
           }),
           keyboard: true,
           title: `${idx + 1}. ${stop}`,
@@ -579,11 +587,51 @@ export async function buildLeafletMap(
         });
         marker.bindTooltip(
           `<strong>${idx + 1}. ${escapeHtml(stop)}</strong>${statusTags.length ? `<br/><span class="nl-popup-sub">${escapeHtml(statusTags.join(' · '))}</span>` : ''}`,
-          { direction: 'top', offset: [0, -14], className: 'nl-stop-tooltip' },
+          { direction: 'top', offset: [0, -20], className: 'nl-stop-tooltip' },
         );
+
+        // Disambiguator: nearby stops (< ~500 m) render as selectable rows in
+        // the popup, so a tap that lands on an overlapping neighbour can be
+        // corrected in one click — duplicate/nearby stop pairs (FAB / FAB
+        // Return, Cempaka / BRC) never trap the selection.
+        const nearby = route.stops
+          .map((other, oIdx) => ({ other, oIdx, oc: coord(other) }))
+          .filter(
+            (n) =>
+              n.oIdx !== idx &&
+              n.oc !== null &&
+              Math.abs(n.oc.lat - c.lat) < 0.005 &&
+              Math.abs(n.oc.lng - c.lng) < 0.005,
+          )
+          .slice(0, 3);
+        const nearbyHtml =
+          nearby.length > 0
+            ? `<div class="nl-popup-nearby">${nearby
+                .map(
+                  (n) =>
+                    `<button type="button" class="nl-popup-nearby-btn" data-stop="${escapeHtml(n.other)}">${n.oIdx + 1}. ${escapeHtml(n.other)}</button>`,
+                )
+                .join('')}</div>`
+            : '';
+
         marker.bindPopup(
-          `<strong>${idx + 1}. ${escapeHtml(stop)}</strong><br/><span class="nl-popup-sub">${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}</span>`,
+          `<strong>${idx + 1}. ${escapeHtml(stop)}</strong><br/><span class="nl-popup-sub">${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}</span>${nearbyHtml}`,
         );
+        // Event delegation: nearby-stop rows select that stop deterministically.
+        marker.on('popupopen', (e) => {
+          const popupEl = e.popup.getElement();
+          if (!popupEl) return;
+          popupEl.querySelectorAll('.nl-popup-nearby-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const target = (btn as HTMLElement).dataset.stop;
+              if (!target || !markersByStop.has(target)) return;
+              openPopupStop = target;
+              map.closePopup();
+              onSelectStop(target);
+              markersByStop.get(target)!.openPopup();
+            });
+          });
+        });
         marker.addTo(markerLayer);
         markersByStop.set(stop, marker);
       });

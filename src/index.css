@@ -647,13 +647,16 @@ html.oku-high-contrast {
   border: 0;
   pointer-events: auto !important;
 }
+/* 40px hit target (matches divIcon iconSize); the visual dot below stays
+   28px centered inside it — transparent padding absorbs taps that would
+   otherwise miss the stop and drag the map instead. */
 .nl-map-marker {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 40px;
+  height: 40px;
   cursor: pointer;
   pointer-events: auto;
 }
@@ -1034,4 +1037,53 @@ html.oku-high-contrast .nl-theme-option[data-active="true"] {
 .leaflet-popup,
 .leaflet-tooltip {
   direction: ltr;
+}
+
+/* ================================================================
+   CLICK-RELIABILITY + ARROW ZOOM GATING FIXES
+   Tooltips are hover-only and never intercept clicks; chevron leg
+   markers hide below zoom 15 so overview zoom shows only the next-leg
+   chevron + Start/Return badges (no scattered arrows).
+   ================================================================ */
+
+/* Tooltips: non-interactive hit boxes so they never block marker clicks. */
+.leaflet-tooltip.nl-stop-tooltip {
+  pointer-events: none !important;
+}
+
+/* Chevron leg markers: hidden at overview zoom (< 15). The container gets
+   nl-zoom-lean from JS; chevrons only render at zoom >= 15. */
+.nl-zoom-lean .nl-arrow-wrap {
+  display: none;
+}
+/* The next-leg chevron keeps a dedicated class so it can stay visible if
+   needed, but at lean zoom the pulsing polyline alone already communicates
+   direction — chevrons stay hidden. */
+
+/* Nearby-stop disambiguator rows inside stop popups: clean, tappable
+   alternate targets for overlapping/nearby stops. */
+.nl-popup-nearby {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--nl-popup-border);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.nl-popup-nearby-btn {
+  text-align: left;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--nl-popup-border);
+  background: var(--theme-surface-2, #F8F9FA);
+  color: var(--nl-popup-text);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.nl-popup-nearby-btn:hover {
+  background: var(--theme-accent-soft, #EDF2FF);
+  color: var(--theme-accent-soft-text, #1C3FAA);
 }
