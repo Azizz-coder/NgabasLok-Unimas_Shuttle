@@ -511,6 +511,7 @@ iframe {
 html, html[data-theme="light"] {
   --nl-route: #3B5BDB;
   --nl-next: #F4C430;
+  --nl-next-text: #212529;
   --nl-beacon: #F4C430;
   --nl-beacon-halo: rgba(244, 196, 48, 0.45);
   --nl-marker-bg: #FFFFFF;
@@ -527,6 +528,7 @@ html, html[data-theme="light"] {
 html[data-theme="dark"] {
   --nl-route: #748FFC;
   --nl-next: #F4C430;
+  --nl-next-text: #000000;
   --nl-beacon: #FFE033;
   --nl-beacon-halo: rgba(255, 224, 51, 0.5);
   --nl-marker-bg: #1F1F1F;
@@ -543,6 +545,7 @@ html[data-theme="dark"] {
 html[data-theme="spacy"] {
   --nl-route: #8B9DF5;
   --nl-next: #A5B4FC;
+  --nl-next-text: #0A0E1A;
   --nl-beacon: #C3CDFB;
   --nl-beacon-halo: rgba(139, 157, 245, 0.55);
   --nl-marker-bg: #121729;
@@ -559,6 +562,7 @@ html[data-theme="spacy"] {
 html[data-theme="cyberpunk"] {
   --nl-route: #00E5D0;
   --nl-next: #FF3DBE;
+  --nl-next-text: #FFFFFF;
   --nl-beacon: #00E5D0;
   --nl-beacon-halo: rgba(0, 229, 208, 0.55);
   --nl-marker-bg: #14181D;
@@ -575,6 +579,7 @@ html[data-theme="cyberpunk"] {
 html[data-theme="botanical"] {
   --nl-route: #58B368;
   --nl-next: #8FCE91;
+  --nl-next-text: #101713;
   --nl-beacon: #A9DDB0;
   --nl-beacon-halo: rgba(143, 206, 145, 0.55);
   --nl-marker-bg: #18231C;
@@ -592,6 +597,7 @@ html[data-theme="botanical"] {
 html.oku-high-contrast {
   --nl-route: #FFE033;
   --nl-next: #FFE033;
+  --nl-next-text: #000000;
   --nl-beacon: #FFE033;
   --nl-beacon-halo: rgba(255, 224, 51, 0.6);
   --nl-marker-bg: #000000;
@@ -608,6 +614,8 @@ html.oku-high-contrast {
 /* --- Leaflet map canvas --- */
 .nl-leaflet-map {
   background: var(--nl-marker-bg);
+  /* Keep Leaflet coordinate panes LTR even when Arabic UI sets dir="rtl". */
+  direction: ltr;
   /* No `contain: content` — it clipped popups and zoom controls at the map
      edges; overflow:hidden on the wrapper handles the rounded corners. */
 }
@@ -632,14 +640,44 @@ html.oku-high-contrast {
   50% { stroke-opacity: 0.45; }
 }
 
-/* --- DivIcon markers: halo-backed chips readable over any tiles --- */
+/* --- DivIcon markers: compact numbered badges at overview zoom; labels
+   expand for Bus Now / Next stop / Selected, on hover/focus, or zoom >= 16 --- */
 .nl-marker-wrap { background: transparent; border: 0; }
 .nl-map-marker {
   position: relative;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 7px 2px 5px;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  cursor: pointer;
+}
+.nl-marker-dot {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--nl-marker-bg);
+  color: var(--nl-marker-text);
+  border: 2.5px solid var(--nl-marker-border);
+  box-shadow: 0 0 0 2px var(--nl-marker-halo), 0 2px 5px rgba(0, 0, 0, 0.35);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+}
+.nl-marker-label {
+  display: none;
+  position: absolute;
+  left: calc(100% + 4px);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 3;
+  padding: 2px 7px;
   border-radius: 999px;
   background: var(--nl-marker-halo);
   box-shadow: 0 0 0 1.5px var(--nl-marker-border), 0 2px 6px rgba(0, 0, 0, 0.35);
@@ -647,19 +685,15 @@ html.oku-high-contrast {
   font-size: 10px;
   font-weight: 800;
   color: var(--nl-marker-text);
-  cursor: pointer;
+  pointer-events: none;
 }
-.nl-marker-dot {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 17px;
-  height: 17px;
-  border-radius: 50%;
-  background: var(--nl-marker-bg);
-  border: 2px solid var(--nl-marker-border);
-  font-size: 9px;
-  line-height: 1;
+.nl-zoom-detailed .nl-marker-label,
+.nl-marker-bus .nl-marker-label,
+.nl-marker-next .nl-marker-label,
+.nl-marker-selected .nl-marker-label,
+.nl-map-marker:hover .nl-marker-label,
+.leaflet-marker-icon:focus .nl-marker-label {
+  display: block;
 }
 .nl-marker-label em {
   display: block;
@@ -673,10 +707,11 @@ html.oku-high-contrast {
   background: var(--nl-bus-bg);
   color: var(--nl-bus-text);
   border-color: var(--nl-bus-text);
+  font-size: 11px;
 }
 .nl-marker-pickup .nl-marker-dot { border-color: #74B816; }
 .nl-marker-dropoff .nl-marker-dot { border-color: #E03131; }
-.nl-marker-selected {
+.nl-marker-selected .nl-marker-dot {
   outline: 2px dashed var(--nl-marker-border);
   outline-offset: 3px;
 }
@@ -684,15 +719,16 @@ html.oku-high-contrast {
 /* --- Next-stop lightbulb beacon: glowing rings around the marker --- */
 .nl-marker-next .nl-marker-dot {
   background: var(--nl-next);
-  color: var(--nl-bus-text);
+  color: var(--nl-next-text);
+  border-color: var(--nl-next-text);
 }
 .nl-beacon {
   position: absolute;
-  left: -1px;
+  left: 50%;
   top: 50%;
-  transform: translate(0, -50%);
-  width: 21px;
-  height: 21px;
+  transform: translate(-50%, -50%);
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   border: 2.5px solid var(--nl-beacon);
   box-shadow: 0 0 10px var(--nl-beacon-halo);
@@ -700,17 +736,16 @@ html.oku-high-contrast {
   pointer-events: none;
 }
 .nl-beacon-outer {
-  width: 27px;
-  height: 27px;
-  left: -4px;
+  width: 32px;
+  height: 32px;
   border-width: 1.5px;
   border-color: var(--nl-beacon-halo);
   animation-delay: 0.35s;
 }
 
 @keyframes nl-beacon-pulse {
-  0% { transform: translate(0, -50%) scale(0.7); opacity: 1; }
-  100% { transform: translate(0, -50%) scale(1.6); opacity: 0; }
+  0% { transform: translate(-50%, -50%) scale(0.75); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1.65); opacity: 0; }
 }
 
 /* Schematic-view SVG beacon rings share the same pulse. */
@@ -731,19 +766,31 @@ html.oku-high-contrast {
   100% { transform: scale(1.5); opacity: 0; }
 }
 
-/* --- Leaflet popups + controls follow the theme --- */
-.leaflet-popup-content-wrapper {
+/* --- Leaflet popups, tooltips + controls follow the theme --- */
+.leaflet-popup-content-wrapper,
+.nl-stop-tooltip {
   background: var(--nl-popup-bg);
   color: var(--nl-popup-text);
   border: 1px solid var(--nl-popup-border);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
+.nl-stop-tooltip {
+  font-family: var(--font-body);
+  font-size: 11px;
+  border-radius: 8px;
+  padding: 4px 8px;
+}
+.leaflet-tooltip-top.nl-stop-tooltip::before { border-top-color: var(--nl-popup-bg); }
 .leaflet-popup-tip {
   background: var(--nl-popup-bg);
   border: 1px solid var(--nl-popup-border);
 }
 .leaflet-popup-content { font-family: var(--font-body); font-size: 11px; }
-.leaflet-popup-content .nl-popup-sub { opacity: 0.75; }
+.leaflet-popup-content .nl-popup-sub,
+.nl-stop-tooltip .nl-popup-sub { opacity: 0.8; }
+.leaflet-container a.leaflet-popup-close-button {
+  color: var(--nl-popup-text);
+}
 .leaflet-container .leaflet-control-attribution {
   background: var(--nl-marker-halo);
   color: var(--nl-marker-text);
@@ -783,7 +830,7 @@ html[data-theme] .bg-\[\#F4C430\].text-\[\#212529\].border-\[\#E0B020\] {
 }
 
 
-/* --- Directional chevrons + Start/Return badges (Leaflet map) --- */
+/* --- Directional chevrons + Start/Return/Role badges (Leaflet map) --- */
 .nl-arrow-wrap { background: transparent; border: 0; }
 .nl-arrow {
   display: block;
@@ -791,20 +838,40 @@ html[data-theme] .bg-\[\#F4C430\].text-\[\#212529\].border-\[\#E0B020\] {
   height: 0;
   border-top: 5px solid transparent;
   border-bottom: 5px solid transparent;
-  border-left: 9px solid var(--nl-route);
-  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.5));
+  border-left: 9px solid var(--nl-marker-border);
+  filter: drop-shadow(0 0 1.5px var(--nl-marker-halo));
 }
 .nl-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  z-index: 4;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  font-size: 8.5px;
+  font-size: 8px;
   font-weight: 900;
   line-height: 1;
 }
+.nl-role-pin {
+  position: absolute;
+  bottom: -5px;
+  left: -5px;
+  z-index: 4;
+  padding: 0 3px;
+  border-radius: 999px;
+  font-size: 8px;
+  font-weight: 900;
+  line-height: 12px;
+  background: var(--nl-marker-bg);
+  color: var(--nl-marker-text);
+  box-shadow: 0 0 0 1px var(--nl-marker-border);
+}
+.nl-role-pickup { color: var(--theme-success-soft-text); }
+.nl-role-dropoff { color: var(--theme-danger-text); }
 .nl-badge-start {
   background: #74B816;
   color: #FFFFFF;
@@ -815,7 +882,7 @@ html[data-theme] .bg-\[\#F4C430\].text-\[\#212529\].border-\[\#E0B020\] {
   color: var(--nl-bus-text);
   box-shadow: 0 0 0 1.5px var(--nl-marker-halo);
 }
-.nl-marker-return { opacity: 0.95; }
+.nl-marker-return { opacity: 0.96; }
 
 @media (prefers-reduced-motion: reduce) {
   .nl-arrow { animation: none; }

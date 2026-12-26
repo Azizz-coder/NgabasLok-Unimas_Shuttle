@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CAMPUS_PLACES,
+  ROAD_WAYPOINTS,
   ROUTES,
   createInitialManifest,
   distanceMetres,
@@ -12,6 +13,12 @@ import {
   getStopInfo,
   snapToNearestStop,
 } from '../data/shuttleData';
+import {
+  DUP_OFFSET,
+  computeStopPathIndices,
+  resolveStopMarkerPosition,
+  roadSegmentBetween,
+} from '../components/leafletMap';
 import {
   advanceBusStop,
   buildActiveOkuAlerts,
@@ -374,6 +381,56 @@ test('road path follows waypoints instead of straight chords', () => {
         path[i].lat !== path[i - 1].lat || path[i].lng !== path[i - 1].lng,
         `duplicate point at ${i}`,
       );
+      // Dense road-following geometry: no long straight-line chords cutting across campus.
+      const gap = distanceMetres(path[i - 1], path[i]);
+      assert.ok(
+        gap <= 150,
+        `${routeId}: segment ${i - 1}->${i} gap ${Math.round(gap)}m exceeds 150m chord limit`,
+      );
+    }
+
+    // Every consecutive stop pair has explicit intermediate road waypoints.
+    for (let i = 0; i < stops.length - 1; i++) {
+      const key = `${stops[i]}->${stops[i + 1]}`;
+      const mids = ROAD_WAYPOINTS[routeId][key];
+      assert.ok(Array.isArray(mids) && mids.length >= 3, `${routeId}: missing dense waypoints for ${key}`);
+    }
+  }
+
+  // Route 2 express return leg must follow full campus/expressway/Desa Ilmu road geometry.
+  const r2Return = ROAD_WAYPOINTS.route2['Perhentian Bas Cempaka->Rafflesia Bus Stop (Return)'];
+  assert.ok(r2Return && r2Return.length >= 20);
+});
+
+test('resolveStopMarkerPosition keeps primary stops exact and offsets duplicates only', () => {
+  const base = getStopCoords('FAB')!;
+  const primary = resolveStopMarkerPosition(base, 0);
+  assert.deepEqual(primary, base);
+
+  const dup1 = resolveStopMarkerPosition(base, 1);
+  const dup2 = resolveStopMarkerPosition(base, 2);
+  assert.notDeepEqual(dup1, base);
+  assert.notDeepEqual(dup2, base);
+  assert.notDeepEqual(dup1, dup2);
+  assert.ok(Math.abs(dup1.lat - base.lat - DUP_OFFSET) < 1e-9);
+});
+
+test('roadSegmentBetween resolves return and terminal stops by index without wrapping', () => {
+  for (const routeId of ['route1', 'route2'] as const) {
+    const route = ROUTES[routeId];
+    const path = getRoadPath(routeId);
+    const stopIndices = computeStopPathIndices(route.stops, path);
+    assert.equal(stopIndices.length, route.stops.length);
+
+    // Every consecutive forward leg including final (Return/Terminal) legs stays strictly monotonic.
+    for (let i = 0; i < route.stops.length - 1; i++) {
+      assert.ok(
+        stopIndices[i + 1] > stopIndices[i],
+        `${routeId}: stop index ${i + 1} (${stopIndices[i + 1]}) not after ${i} (${stopIndices[i]})`,
+      );
+      const leg = roadSegmentBetween(route, i, i + 1, stopIndices, path);
+      assert.ok(leg.length >= 2, `${routeId}: empty leg ${i}->${i + 1}`);
+      assert.equal(leg.length, stopIndices[i + 1] - stopIndices[i] + 1);
     }
   }
 });

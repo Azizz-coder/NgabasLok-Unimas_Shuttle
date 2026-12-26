@@ -7,6 +7,10 @@ import type { Language, RouteDefinition } from '../types/shuttle';
  * Client-only Leaflet controller. All direct leaflet imports live inside the
  * exported builder so the library never loads during SSR/test runs, and the
  * dynamic import in CampusRouteSchematic keeps it out of the initial bundle.
+ *
+ * Route geometry comes deterministically from offline ROAD_WAYPOINTS via
+ * getRoadPath() so campus loops always follow roads even without network
+ * routing APIs.
  */
 
 const OSM_TILES = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
@@ -16,6 +20,12 @@ const ESRI_TILES =
   'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 const ESRI_ATTRIBUTION =
   'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics';
+
+/** Marker offset (in degrees ~42 m) applied ONLY to duplicate-coordinate stops. */
+export const DUP_OFFSET = 0.00038;
+
+/** Zoom threshold at which all stop labels expand beside their numbered badges. */
+const DETAILED_ZOOM_THRESHOLD = 16;
 
 export interface LeafletRenderInput {
   route: RouteDefinition;
@@ -34,8 +44,63 @@ export interface LeafletController {
   destroy(): void;
 }
 
-/** Marker offset (in degrees ~30 m) applied to duplicate-coordinate stops. */
-const DUP_OFFSET = 0.00025;
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * Resolves the display coordinate for a stop occurrence. Primary stops
+ * (dupIndex === 0) stay on their exact coordinates along the road polyline;
+ * duplicate return/terminal stops get a small offset so both markers remain
+ * visible and clickable.
+ */
+export function resolveStopMarkerPosition(
+  base: { lat: number; lng: number },
+  dupIndex: number,
+): { lat: number; lng: number } {
+  if (dupIndex <= 0) {
+    return { lat: base.lat, lng: base.lng };
+  }
+  const dir = dupIndex % 2 === 1 ? 1 : -1;
+  const ring = Math.floor((dupIndex - 1) / 2) + 1;
+  return {
+    lat: base.lat + dir * DUP_OFFSET * ring,
+    lng: base.lng + dir * DUP_OFFSET * ring,
+  };
+}
+
+/**
+ * Resolves each stop `0..N-1` sequentially to its own point index along
+ * `roadPath`, so duplicate-coordinate return stops map to the end of the
+ * path rather than the first occurrence.
+ */
+export function computeStopPathIndices(
+  stops: string[],
+  roadPath: { lat: number; lng: number }[],
+): number[] {
+  const stopPathIndices: number[] = [];
+  let pathCursor = 0;
+  for (const stop of stops) {
+    const c = getStopCoords(stop);
+    const found = c
+      ? roadPath.findIndex(
+          (p, i) => i >= pathCursor && p.lat === c.lat && p.lng === c.lng,
+        )
+      : -1;
+    if (found === -1) {
+      stopPathIndices.push(pathCursor);
+    } else {
+      stopPathIndices.push(found);
+      pathCursor = found + 1;
+    }
+  }
+  return stopPathIndices;
+}
 
 export async function buildLeafletMap(
   container: HTMLElement,
@@ -50,6 +115,15 @@ export async function buildLeafletMap(
     attributionControl: true,
     scrollWheelZoom: true,
   });
+
+  const syncZoomDetailClass = () => {
+    const zoom = map.getZoom();
+    container.classList.toggle(
+      'nl-zoom-detailed',
+      Number.isFinite(zoom) && zoom >= DETAILED_ZOOM_THRESHOLD,
+    );
+  };
+  map.on('zoomend', syncZoomDetailClass);
 
   const osmLayer = L.tileLayer(OSM_TILES, { attribution: OSM_ATTRIBUTION, maxZoom: 19 });
   const esriLayer = L.tileLayer(ESRI_TILES, { attribution: ESRI_ATTRIBUTION, maxZoom: 19 });
@@ -66,12 +140,11 @@ export async function buildLeafletMap(
 
   /**
    * Chevron arrows along the road-following path so loop direction is
-   * obvious. One arrow per ~3 waypoints, skipping the immediate start and
-   * end of each stop-to-stop leg to keep stops uncluttered.
+   * obvious. Placed at regular waypoint intervals across the whole path.
    */
   const addDirectionArrows = (path: { lat: number; lng: number }[]): void => {
     if (path.length < 4) return;
-    const step = Math.max(3, Math.floor(path.length / 12));
+    const step = Math.max(4, Math.floor(path.length / 18));
     for (let i = step; i < path.length - 1; i += step) {
       const a = path[i - 1];
       const b = path[i];
@@ -97,6 +170,7 @@ export async function buildLeafletMap(
   };
 
   const markerHtml = (opts: {
+    stopNumber: number;
     isBus: boolean;
     isNext: boolean;
     isPickup: boolean;
@@ -115,25 +189,28 @@ export async function buildLeafletMap(
     if (opts.isSelected) classes.push('nl-marker-selected');
     if (opts.isStart) classes.push('nl-marker-start');
     if (opts.isReturn) classes.push('nl-marker-return');
-    const symbol = opts.isBus
-      ? '🚌'
-      : opts.isPickup && opts.isDropoff
-        ? '▲■'
-        : opts.isPickup
-          ? '▲'
-          : opts.isDropoff
-            ? '■'
-            : '●';
-    const badge = opts.isStart
-      ? '<span class="nl-badge nl-badge-start">▶</span>'
-      : opts.isReturn
-        ? '<span class="nl-badge nl-badge-return">↺</span>'
+
+    const dotContent = opts.isBus ? '🚌' : String(opts.stopNumber);
+    const cornerBadge = opts.isReturn
+      ? '<span class="nl-badge nl-badge-return" aria-hidden="true">↺</span>'
+      : opts.isStart
+        ? '<span class="nl-badge nl-badge-start" aria-hidden="true">▶</span>'
         : '';
+    const roleTag =
+      opts.isPickup && opts.isDropoff
+        ? '<span class="nl-role-pin nl-role-both" aria-hidden="true">▲■</span>'
+        : opts.isPickup
+          ? '<span class="nl-role-pin nl-role-pickup" aria-hidden="true">▲</span>'
+          : opts.isDropoff
+            ? '<span class="nl-role-pin nl-role-dropoff" aria-hidden="true">■</span>'
+            : '';
+
     return `<div class="${classes.join(' ')}">
       ${opts.isNext ? '<span class="nl-beacon"></span><span class="nl-beacon nl-beacon-outer"></span>' : ''}
-      ${badge}
-      <span class="nl-marker-dot">${symbol}</span>
-      <span class="nl-marker-label">${opts.label}${opts.sublabel ? `<em>${opts.sublabel}</em>` : ''}</span>
+      ${cornerBadge}
+      ${roleTag}
+      <span class="nl-marker-dot">${dotContent}</span>
+      <span class="nl-marker-label">${escapeHtml(opts.label)}${opts.sublabel ? `<em>${escapeHtml(opts.sublabel)}</em>` : ''}</span>
     </div>`;
   };
 
@@ -150,8 +227,7 @@ export async function buildLeafletMap(
         activeTile = wanted;
       }
 
-      // Road-following path for the whole active loop (waypoint geometry,
-      // falls back to direct chords for any pair without waypoints).
+      // Deterministic offline road-following path for the whole active loop.
       const roadPath = getRoadPath(route.id);
 
       routeLayer.clearLayers();
@@ -160,26 +236,7 @@ export async function buildLeafletMap(
 
       if (roadPath.length < 2) return;
 
-      // Stop-boundary indices along the road path (each stop's own point
-      // index), computed BEFORE use: legs are resolved by stop index so
-      // shared coordinates (FAB / FAB Return) never highlight half the loop.
-      const stopPathIndices: number[] = [];
-      let pathCursor = 0;
-      route.stops.forEach((stop) => {
-        const c = coord(stop);
-        const found = c
-          ? roadPath.findIndex(
-              (p, i) => i >= pathCursor && p.lat === c.lat && p.lng === c.lng,
-            )
-          : -1;
-        if (found === -1) {
-          // Stop missing from the road path (no coords): keep last cursor.
-          stopPathIndices.push(pathCursor);
-        } else {
-          stopPathIndices.push(found);
-          pathCursor = found + 1;
-        }
-      });
+      const stopPathIndices = computeStopPathIndices(route.stops, roadPath);
 
       // Full route: road-following polyline through every intermediate point.
       L.polyline(
@@ -210,9 +267,8 @@ export async function buildLeafletMap(
         ).addTo(routeLayer);
       }
 
-      // ALL stops 1..N. Primary stops keep their EXACT coordinates; only
-      // return/terminal stops that share coordinates with an earlier stop
-      // get a small offset + ↺ badge so both stay visible and tappable.
+      // ALL stops 1..N. Primary stops stay on their exact coordinates; only
+      // duplicate-coordinate return/terminal stops receive DUP_OFFSET.
       const seenCoords = new Map<string, number>();
 
       route.stops.forEach((stop, idx) => {
@@ -221,15 +277,7 @@ export async function buildLeafletMap(
         const key = `${base.lat.toFixed(7)},${base.lng.toFixed(7)}`;
         const dup = seenCoords.get(key) ?? 0;
         seenCoords.set(key, dup + 1);
-        // Primary (dup === 0): exact coordinates. Duplicates: offset so the
-        // return/terminal marker sits visibly beside its origin.
-        const c =
-          dup === 0
-            ? { lat: base.lat, lng: base.lng }
-            : {
-                lat: base.lat + (dup % 2 === 0 ? 1 : -1) * DUP_OFFSET * (Math.floor(dup / 2) + 1),
-                lng: base.lng + (dup % 2 === 0 ? 1 : -1) * DUP_OFFSET * (Math.floor(dup / 2) + 1),
-              };
+        const c = resolveStopMarkerPosition(base, dup);
 
         const isBus = idx === currentStopIndex;
         const isNext = idx === nextStopIndex;
@@ -244,10 +292,26 @@ export async function buildLeafletMap(
           .replace('Perhentian ', '')
           .replace('Kolej ', '');
 
+        const sublabel = isBus
+          ? t.schematicBusNowLabel
+          : isNext
+            ? `💡 ${t.schematicNextStopLabel}`
+            : isReturn
+              ? '↺'
+              : '';
+
+        const statusTags = [
+          isBus ? `🚌 ${t.schematicBusNowLabel}` : '',
+          isNext ? `💡 ${t.schematicNextStopLabel}` : '',
+          isPickup ? `▲ ${t.schematicLegendPickup}` : '',
+          isDropoff ? `■ ${t.schematicLegendDropoff}` : '',
+        ].filter(Boolean);
+
         const marker = L.marker([c.lat, c.lng], {
           icon: L.divIcon({
             className: 'nl-marker-wrap',
             html: markerHtml({
+              stopNumber: idx + 1,
               isBus,
               isNext,
               isPickup,
@@ -256,24 +320,32 @@ export async function buildLeafletMap(
               isStart,
               isReturn,
               label: `${idx + 1}. ${short}`,
-              sublabel: isBus
-                ? t.schematicBusNowLabel
-                : isNext
-                  ? `💡 ${t.schematicNextStopLabel}`
-                  : isReturn
-                    ? '↺'
-                    : '',
+              sublabel,
             }),
-            iconSize: undefined,
-            iconAnchor: [14, 14],
+            iconSize: [26, 26],
+            iconAnchor: [13, 13],
           }),
           keyboard: true,
           title: `${idx + 1}. ${stop}`,
-          zIndexOffset: isBus ? 1000 : isNext ? 800 : 0,
+          zIndexOffset: isBus
+            ? 1000
+            : isNext
+              ? 800
+              : isSelected
+                ? 600
+                : isPickup || isDropoff
+                  ? 400
+                  : isReturn
+                    ? 100
+                    : 0,
         });
         marker.on('click', () => onSelectStop(stop));
+        marker.bindTooltip(
+          `<strong>${idx + 1}. ${escapeHtml(stop)}</strong>${statusTags.length ? `<br/><span class="nl-popup-sub">${escapeHtml(statusTags.join(' · '))}</span>` : ''}`,
+          { direction: 'top', offset: [0, -12], className: 'nl-stop-tooltip' },
+        );
         marker.bindPopup(
-          `<strong>${idx + 1}. ${stop}</strong><br/><span class="nl-popup-sub">${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}</span>`,
+          `<strong>${idx + 1}. ${escapeHtml(stop)}</strong><br/><span class="nl-popup-sub">${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}</span>`,
         );
         marker.addTo(markerLayer);
       });
@@ -286,10 +358,12 @@ export async function buildLeafletMap(
           L.latLngBounds(roadPath.map((c) => [c.lat, c.lng] as [number, number])),
           { padding: [28, 28] },
         );
+        syncZoomDetailClass();
       }
     },
 
     destroy() {
+      map.off('zoomend', syncZoomDetailClass);
       map.remove();
     },
   };
@@ -303,7 +377,7 @@ export async function buildLeafletMap(
  * coordinate matching — shared coordinates (FAB/FAB Return) would otherwise
  * match the first occurrence and highlight half the loop.
  */
-function roadSegmentBetween(
+export function roadSegmentBetween(
   route: RouteDefinition,
   fromIdx: number,
   toIdx: number,
