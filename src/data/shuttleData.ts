@@ -138,25 +138,20 @@ export function distanceMetres(
 /**
  * Campus landmarks (colleges, faculties, infrastructure) used to snap a
  * selected place to the nearest stop of the active route. Seroja College's
- * coordinate is a known outlier (~354 km away) and is flagged in its note.
+ * coordinate has been corrected to its on-campus location.
  */
 export const CAMPUS_LANDMARKS: CampusLandmark[] = [
   { id: 'cempaka', name: 'Kolej Cempaka', lat: 1.4673098147326107, lng: 110.43218271210844 },
   { id: 'brc-water-bay', name: 'BRC (Water Bay)', lat: 1.4687991445118675, lng: 110.43415548273067 },
   { id: 'brc', name: 'BRC', lat: 1.466837163979664, lng: 110.43534112227921 },
   { id: 'kenanga', name: 'Kolej Kenanga', lat: 1.4655829022819107, lng: 110.45350696615348 },
-  {
-    id: 'seroja',
-    name: 'Seroja College',
-    lat: 1.7787514287109236,
-    lng: 110.47616188782708,
-    note: 'Coordinate appears to be an outlier (≈354 km from UNIMAS Kota Samarahan); treat snapping result with caution.',
-  },
+  { id: 'seroja', name: 'Seroja College', lat: 1.459399, lng: 110.449112 },
   { id: 'taz', name: 'Kolej TAZ', lat: 1.4657945785372428, lng: 110.43540404261411 },
   { id: 'pitas', name: 'PITAS (Islamic Centre)', lat: 1.47068532152891, lng: 110.43547914444306 },
   { id: 'feb', name: 'FEB', lat: 1.4640356245081445, lng: 110.4302756588151 },
   { id: 'sakura', name: 'Sakura College', lat: 1.4694411861869876, lng: 110.42990014963577 },
   { id: 'fcsit', name: 'FCSIT', lat: 1.4682630773796381, lng: 110.42903870278089 },
+  { id: 'feng', name: 'FENG (Engineering)', lat: 1.467883, lng: 110.427952 },
 ];
 
 /** Finds a landmark by place id (CAMPUS_LANDMARKS share ids with CAMPUS_PLACES where applicable). */
@@ -251,14 +246,14 @@ export const CAMPUS_PLACES: CampusPlace[] = [
     name: 'FCSIT (Computer Science)',
     category: 'faculty',
     bays: ['Main Foyer Bay', 'Block A Bus Stop', 'FAB Link Shelter'],
-    mappedStops: { route1: 'Perhentian Bas Dahlia', route2: 'Perhentian Bas Dahlia' },
+    mappedStops: { route1: 'FSTS', route2: 'FSTS' },
   },
   {
     id: 'feng',
     name: 'FENG (Engineering)',
     category: 'faculty',
     bays: ['East Gate', 'FAB Engineering Bay'],
-    mappedStops: { route1: 'Perhentian Bas Allamanda', route2: 'Perhentian Bas Dahlia' },
+    mappedStops: { route1: 'BHEPA', route2: 'BHEPA' },
   },
   {
     id: 'feb',
@@ -388,12 +383,12 @@ export const STOP_INFO: Record<string, StopInfo> = {
   'FSTS': {
     landmark: { EN: 'Faculty of Resource Science & Technology', BM: 'Fakulti Sains & Teknologi Sumber', Sarawak: 'Fakulti FSTS', AR: 'كلية علوم وتقنية الموارد', ZH: '资源科学与技术学院' },
     shelter: { EN: 'Faculty bus shelter with bench', BM: 'Perlindungan bas fakulti dengan bangku', Sarawak: 'Pondok fakulti ada bangku', AR: 'مظلة الكلية مع مقعد', ZH: '学院候车亭，带长椅' },
-    placeIds: ['fsts', 'sakura'],
+    placeIds: ['fsts', 'fcsit', 'sakura'],
   },
   'BHEPA': {
     landmark: { EN: 'HEPA sports complex & PITAS Islamic Centre', BM: 'Kompleks sukan HEPA & Pusat Islam PITAS', Sarawak: 'Kompleks HEPA ngan PITAS', AR: 'مجمع HEPA الرياضي والمركز الإسلامي PITAS', ZH: 'HEPA 体育中心与 PITAS 伊斯兰中心' },
     shelter: { EN: 'Wide covered bay, high traffic', BM: 'Bay berbumbung luas, lalu lintas tinggi', Sarawak: 'Bay luas berbumbung, orang banyak', AR: 'رصيف مظلل واسع، حركة مرتفعة', ZH: '宽敞有顶停靠湾，客流大' },
-    placeIds: ['hepa', 'pitas', 'fsts', 'feb', 'flc', 'detar'],
+    placeIds: ['hepa', 'pitas', 'fsts', 'feb', 'flc', 'detar', 'feng'],
   },
   'Perhentian Lake View': {
     landmark: { EN: 'Lake View promenade near student pavilion', BM: 'Pesisir Lake View berhampiran pavilion pelajar', Sarawak: 'Tepi tasik Lake View dek pavilion', AR: 'كورنيش Lake View قرب جناح الطلاب', ZH: 'Lake View 湖畔步道，近学生活动中心' },

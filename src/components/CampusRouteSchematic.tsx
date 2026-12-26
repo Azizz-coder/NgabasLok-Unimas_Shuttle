@@ -1,8 +1,12 @@
-import React, { useMemo, useState } from 'react';
-import { Bus as BusIcon, ExternalLink, Map as MapIcon, Route } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Bus as BusIcon, ExternalLink, Layers, Map as MapIcon, Route } from 'lucide-react';
 import { getStopCoords, getStopInfo } from '../data/shuttleData';
 import { TRANSLATIONS } from '../data/translations';
 import type { CampusPlace, Language, RouteDefinition, RouteId } from '../types/shuttle';
+import {
+  buildLeafletMap,
+  type LeafletController,
+} from './leafletMap';
 
 interface CampusRouteSchematicProps {
   language: Language;
@@ -15,25 +19,25 @@ interface CampusRouteSchematicProps {
   places: CampusPlace[];
 }
 
-/** Google My Maps embed: the real campus base layer under the overlay. */
-const MY_MAPS_EMBED_SRC =
-  'https://www.google.com/maps/d/embed?mid=1qS9FrZz4ivsGwYjYpn_AstRGxR4&ll=1.464943341542721,110.4256625034277&z=16&ehbc=2E312F';
+/** Google My Maps link kept as a secondary external button (no iframe). */
 const MY_MAPS_FULL_URL =
   'https://www.google.com/maps/d/viewer?mid=1qS9FrZz4ivsGwYjYpn_AstRGxR4&ll=1.464943341542721,110.4256625034277&z=16&ehbc=2E312F';
 
+const MAP_HEIGHT = 340;
+
 /**
  * Campus map card with two modes:
- * - Map View (default): the Google My Maps embed as a background layer with
- *   an interactive simulated bus/stop overlay on top. Overlay markers are
- *   projected from the exact WGS84 stop coordinates (STOP_COORDS) via a
- *   mercator-ish linear fit of the active route's bounding box, so the
- *   polyline follows the real geography; the overlay is clearly labelled as
- *   a schedule-based estimate — never read from the iframe.
- * - Schematic View: the clean SVG transit-style diagram (fallback, kept via
- *   a compact toggle).
+ * - Map View (default): a real client-only Leaflet map (OpenStreetMap tiles
+ *   with an Esri World Imagery satellite toggle) drawing the active route as
+ *   a polyline through the exact STOP_COORDS, with a pulsing next-stop leg,
+ *   a glowing next-stop beacon, stop markers, ▲/■ pickup/drop-off, and the
+ *   simulated Bus Now marker. The layer is clearly labelled as a
+ *   schedule-based estimate — positions come from the simulated loop state,
+ *   never from live GPS.
+ * - Schematic View: the clean SVG transit-style diagram (fallback) with the
+ *   same next-stop beacon.
  *
- * The "Bus Now" pill and stop labels use percentage coordinates clamped
- * inside the overlay bounds so they can never clip outside the card.
+ * No <iframe> is used anywhere: Leaflet renders its own tile <img> layers.
  */
 export const CampusRouteSchematic: React.FC<CampusRouteSchematicProps> = ({
   language,
@@ -50,64 +54,18 @@ export const CampusRouteSchematic: React.FC<CampusRouteSchematicProps> = ({
   const [selectedStop, setSelectedStop] = useState<string | null>(null);
 
   const stopCount = route.stops.length;
-
-  // Project real lat/lng into percentage overlay coordinates. Longitude is
-  // scaled by cos(lat) so metres-per-percent stays roughly uniform, then the
-  // route's bounding box is fit to the inset-safe card area. Terminal stops
-  // share coordinates with their origins, so duplicate points get a small
-  // deterministic angular offset to keep both markers visible/tappable.
-  const INSET = 14; // percent margin on each axis
-  const markerPos = useMemo(() => {
-    const coords = route.stops.map((s) => getStopCoords(s)).filter(
-      (c): c is { lat: number; lng: number } => c !== null,
-    );
-    if (coords.length === 0) {
-      return route.stops.map(() => ({ x: 50, y: 50 }));
-    }
-    const K = Math.cos((Math.PI / 180) * 1.465); // ~cos(route latitude)
-    const lngs = coords.map((c) => c.lng * K);
-    const lats = coords.map((c) => c.lat);
-    const minLng = Math.min(...lngs);
-    const maxLng = Math.max(...lngs);
-    const minLat = Math.min(...lats);
-    const maxLat = Math.max(...lats);
-    const spanLng = Math.max(maxLng - minLng, 1e-6);
-    const spanLat = Math.max(maxLat - minLat, 1e-6);
-
-    const seen = new Map<string, number>();
-    return route.stops.map((stop, i) => {
-      const c = getStopCoords(stop);
-      if (!c) return { x: 50, y: 50 };
-      // Nudge duplicates (e.g. FAB / FAB (Return)) apart deterministically.
-      const dup = seen.get(`${c.lat},${c.lng}`) ?? 0;
-      seen.set(`${c.lat},${c.lng}`, dup + 1);
-      const jitter = dup === 0 ? 0 : (dup % 2 === 1 ? 1 : -1) * Math.ceil(dup / 2) * 2.2;
-      const px = ((c.lng * K - minLng) / spanLng) * (100 - 2 * INSET) + INSET + jitter;
-      // SVG y grows downward: north (max lat) maps to the top.
-      const py = ((maxLat - c.lat) / spanLat) * (100 - 2 * INSET) + INSET - jitter;
-      return {
-        x: Math.min(Math.max(px, INSET), 100 - INSET),
-        y: Math.min(Math.max(py, INSET), 100 - INSET),
-      };
-    });
-  }, [route.stops]);
-
-  // Polyline through the projected stops, in route order (connected loop).
-  const routePolyline = useMemo(
-    () => markerPos.map((p) => `${p.x},${p.y}`).join(' '),
-    [markerPos],
-  );
+  const busIdx = Math.min(currentStopIndex, stopCount - 1);
+  const nextIdx = (busIdx + 1) % stopCount;
+  const nextStop = route.stops[nextIdx];
 
   const isPickup = (stop: string) => stop === pickupStop;
   const isDropoff = (stop: string) => stop === dropoffStop;
   const sharedStop = pickupStop !== null && pickupStop === dropoffStop;
 
-  const busIdx = Math.min(currentStopIndex, stopCount - 1);
-  const busPos = markerPos[busIdx] ?? { x: 50, y: 50 };
-  const nextStop = route.stops[(busIdx + 1) % stopCount];
-
   const selectedInfo = selectedStop ? getStopInfo(selectedStop) : null;
-  const selectedPlaces = selectedInfo ? places.filter((p) => selectedInfo.placeIds.includes(p.id)) : [];
+  const selectedPlaces = selectedInfo
+    ? places.filter((p) => selectedInfo.placeIds.includes(p.id))
+    : [];
 
   const lastUpdated = new Date().toLocaleTimeString([], {
     hour: '2-digit',
@@ -211,150 +169,22 @@ export const CampusRouteSchematic: React.FC<CampusRouteSchematicProps> = ({
       </div>
 
       {viewMode === 'map' ? (
-        <div
-          className="relative rounded-xl border overflow-hidden"
-          style={{ height: 320 }}
-          data-testid="map-overlay-view"
-        >
-          {/* Background layer: real Google My Maps campus map */}
-          <iframe
-            title={`${t.campusMapTitle} — Google My Maps background`}
-            src={MY_MAPS_EMBED_SRC}
-            className="absolute inset-0 w-full h-full"
-            style={{ border: 0 }}
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-          />
-
-          {/* Interactive overlay: simulated schedule-based markers. Never
-              derived from the iframe — positioned relative to the card. */}
-          <div
-            className="absolute inset-0"
-            role="img"
-            aria-label={`${t.schematicMapViewLabel}: ${route.name[language]}, ${t.currentStop}: ${route.stops[busIdx]}`}
-          >
-            {/* Estimated route line through the real projected stop
-                coordinates — geographic shape, schedule-based overlay. */}
-            <svg className="absolute inset-0 w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-              <polyline
-                points={routePolyline}
-                fill="none"
-                stroke={highContrast ? 'rgba(255,224,51,0.55)' : 'rgba(59,91,219,0.55)'}
-                strokeWidth="0.8"
-                strokeLinejoin="round"
-                strokeLinecap="round"
-                strokeDasharray="2.5 1.5"
-                vectorEffect="non-scaling-stroke"
-              />
-            </svg>
-
-            {/* Stop markers (clickable) */}
-            {route.stops.map((stop, idx) => {
-              const pos = markerPos[idx];
-              const pickup = isPickup(stop);
-              const dropoff = isDropoff(stop);
-              const isBus = idx === busIdx;
-              const isSelected = stop === selectedStop;
-
-              const dotColor = isBus
-                ? highContrast ? '#FFE033' : '#212529'
-                : pickup && dropoff
-                  ? '#F4C430'
-                  : pickup
-                    ? '#74B816'
-                    : dropoff
-                      ? '#E03131'
-                      : highContrast ? '#FFE033' : '#FFFFFF';
-              const ringColor =
-                pickup ? '#74B816' : dropoff ? '#E03131' : highContrast ? '#FFE033' : '#212529';
-
-              return (
-                <button
-                  key={stop}
-                  type="button"
-                  onClick={() => setSelectedStop(stop)}
-                  data-testid={`map-stop-${idx}`}
-                  aria-label={`${idx + 1}. ${stop}${pickup ? ` (${t.schematicLegendPickup})` : ''}${dropoff ? ` (${t.schematicLegendDropoff})` : ''}`}
-                  className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center cursor-pointer group"
-                  style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
-                >
-                  {/* Marker dot */}
-                  <span
-                    className="block rounded-full shadow-md"
-                    style={{
-                      width: isBus ? 18 : pickup || dropoff ? 15 : 11,
-                      height: isBus ? 18 : pickup || dropoff ? 15 : 11,
-                      backgroundColor: dotColor,
-                      border: `${isBus || pickup || dropoff ? 3 : 2}px solid ${ringColor}`,
-                    }}
-                  />
-                  {/* Marker symbol offset above/below the dot */}
-                  {(pickup || dropoff) && (
-                    <span
-                      className={`text-[11px] font-extrabold leading-none ${
-                        highContrast ? 'text-[#FFE033]' : 'text-[#212529]'
-                      } ${pos.y < 50 ? 'order-first mb-0.5' : 'mt-0.5'}`}
-                      aria-hidden="true"
-                    >
-                      {sharedStop && pickup && dropoff ? '▲■' : pickup ? '▲' : '■'}
-                    </span>
-                  )}
-                  {/* Stop number + name tooltip on hover/focus, number always */}
-                  <span
-                    className={`mt-0.5 px-1.5 py-0.5 rounded-md text-[9px] font-extrabold whitespace-nowrap shadow-sm ${
-                      isBus
-                        ? highContrast
-                          ? 'bg-[#FFE033] text-black'
-                          : 'bg-[#212529] text-white'
-                        : highContrast
-                          ? 'bg-black text-[#FFE033] border border-[#FFE033]/60'
-                          : 'bg-white/95 text-[#212529]'
-                    }`}
-                  >
-                    {idx + 1}
-                  </span>
-                </button>
-              );
-            })}
-
-            {/* Simulated "Bus Now" pill — anchored to the bus position and
-                clamped so it can never clip outside the card. */}
-            <div
-              data-testid="map-bus-now-pill"
-              className="absolute z-10 -translate-x-1/2 flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold whitespace-nowrap shadow-lg"
-              style={{
-                left: `${Math.min(Math.max(busPos.x, 14), 86)}%`,
-                top: `${busPos.y < 50 ? Math.min(busPos.y + 7, 88) : Math.max(busPos.y - 13, 6)}%`,
-                backgroundColor: highContrast ? '#FFE033' : '#212529',
-                color: highContrast ? '#000' : '#FFFFFF',
-              }}
-              role="status"
-              aria-label={`${t.schematicBusNowLabel}: ${route.stops[busIdx]} · ${t.schematicNextStopLabel}: ${nextStop}`}
-            >
-              <BusIcon className="w-3 h-3 shrink-0" aria-hidden="true" />
-              <span>
-                {t.schematicBusNowLabel}: {route.stops[busIdx]}
-              </span>
-            </div>
-
-            {/* Overlay honesty note pinned bottom-left, above the map */}
-            <p
-              data-testid="map-overlay-note"
-              className={`absolute bottom-2 left-2 z-10 px-2 py-0.5 rounded-md text-[9px] font-bold max-w-[75%] ${
-                highContrast
-                  ? 'bg-black/85 text-[#FFE033]'
-                  : 'bg-white/90 text-[#495057]'
-              }`}
-            >
-              ⏱ {t.schematicOverlayNote}
-            </p>
-          </div>
-        </div>
+        <LeafletCampusMap
+          language={language}
+          route={route}
+          currentStopIndex={busIdx}
+          nextStopIndex={nextIdx}
+          pickupStop={pickupStop}
+          dropoffStop={dropoffStop}
+          selectedStop={selectedStop}
+          onSelectStop={(stop) => setSelectedStop(stop)}
+        />
       ) : (
-        /* Schematic View: the clean SVG transit diagram (original design) */
+        /* Schematic View: the clean SVG transit diagram with the next-stop
+           beacon, mirroring the Leaflet layer. */
         <div
           role="img"
-          aria-label={`${t.campusMapTitle}: ${route.name[language]}, ${stopCount} ${t.stepperTitle}`}
+          aria-label={`${t.campusMapTitle}: ${route.name[language]}, ${stopCount} ${t.stepperTitle}, ${t.schematicNextStopLabel}: ${nextStop}`}
           className={`rounded-xl border overflow-hidden ${
             highContrast ? 'bg-black border-[#FFE033]' : 'bg-white border-[#E9ECEF]'
           }`}
@@ -377,26 +207,39 @@ export const CampusRouteSchematic: React.FC<CampusRouteSchematicProps> = ({
               strokeLinecap="round"
               strokeDasharray={activeRouteId === 'route2' ? '16 10' : undefined}
             />
+            {/* Pulsing heading-off leg: current -> next stop */}
+            <polyline
+              points={`${diagram.nodes[busIdx]?.x},${diagram.nodes[busIdx]?.y} ${diagram.nodes[nextIdx]?.x},${diagram.nodes[nextIdx]?.y}`}
+              fill="none"
+              className="nl-next-leg"
+              stroke={highContrast ? '#FFE033' : '#3B5BDB'}
+              strokeWidth="8"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
 
             {diagram.nodes.map((node, idx) => {
               const stop = route.stops[idx];
               const isBus = idx === busIdx;
+              const isNext = idx === nextIdx;
               const pickup = isPickup(stop);
               const dropoff = isDropoff(stop);
               const isSelected = stop === selectedStop;
 
               const fill = isBus
                 ? highContrast ? '#FFE033' : '#212529'
-                : pickup && dropoff
-                  ? '#F4C430'
-                  : pickup
-                    ? '#74B816'
-                    : dropoff
-                      ? '#E03131'
-                      : highContrast ? '#121212' : '#FFFFFF';
+                : isNext
+                  ? highContrast ? '#FFE033' : '#3B5BDB'
+                  : pickup && dropoff
+                    ? '#F4C430'
+                    : pickup
+                      ? '#74B816'
+                      : dropoff
+                        ? '#E03131'
+                        : highContrast ? '#121212' : '#FFFFFF';
               const ring =
-                pickup || dropoff || isBus
-                  ? highContrast ? '#FFE033' : pickup ? '#74B816' : dropoff ? '#E03131' : '#212529'
+                pickup || dropoff || isBus || isNext
+                  ? highContrast ? '#FFE033' : isNext ? '#3B5BDB' : pickup ? '#74B816' : dropoff ? '#E03131' : '#212529'
                   : highContrast ? '#FFE033' : '#495057';
 
               const shortLabel = stop
@@ -405,9 +248,6 @@ export const CampusRouteSchematic: React.FC<CampusRouteSchematicProps> = ({
                 .replace('Perhentian ', '')
                 .replace('Kolej ', '');
               const above = node.labelSide === 'top';
-              // Labels sit fully inside the viewBox: PAD leaves 42px of head
-              // room so long names (Water Tower, Pusat Info Terminal) never
-              // clip the card border.
               const labelY = above ? Math.max(node.y - 20, 12) : Math.min(node.y + 22, diagram.H - 8);
 
               return (
@@ -417,32 +257,29 @@ export const CampusRouteSchematic: React.FC<CampusRouteSchematicProps> = ({
                   style={{ cursor: 'pointer' }}
                   data-testid={`schematic-stop-${idx}`}
                 >
-                  <rect
-                    x={node.x - 28}
-                    y={node.y - 28}
-                    width={56}
-                    height={56}
-                    fill="transparent"
-                    aria-hidden="true"
-                  />
-                  <circle
-                    cx={node.x}
-                    cy={node.y}
-                    r={pickup || dropoff || isBus ? 11 : 8}
-                    fill={fill}
-                    stroke={ring}
-                    strokeWidth={pickup || dropoff || isBus ? 4 : 2.5}
-                  />
-                  <text
-                    x={node.x}
-                    y={node.y + 3.5}
-                    textAnchor="middle"
-                    fontSize="9"
-                    fontWeight="800"
-                    fill={isBus && !highContrast ? '#FFFFFF' : highContrast ? '#000' : '#212529'}
-                  >
+                  <rect x={node.x - 28} y={node.y - 28} width={56} height={56} fill="transparent" aria-hidden="true" />
+                  <circle cx={node.x} cy={node.y} r={pickup || dropoff || isBus || isNext ? 11 : 8} fill={fill} stroke={ring} strokeWidth={pickup || dropoff || isBus || isNext ? 4 : 2.5} />
+                  <text x={node.x} y={node.y + 3.5} textAnchor="middle" fontSize="9" fontWeight="800" fill={isBus && !highContrast ? '#FFFFFF' : isNext && !highContrast ? '#FFFFFF' : highContrast ? '#000' : '#212529'}>
                     {idx + 1}
                   </text>
+
+                  {/* Next-stop beacon: glowing lightbulb ring + label */}
+                  {isNext && (
+                    <g data-testid="diagram-next-beacon">
+                      <circle cx={node.x} cy={node.y} r="17" fill="none" stroke={highContrast ? '#FFE033' : '#3B5BDB'} strokeWidth="2.5" className="nl-beacon-ring" />
+                      <circle cx={node.x} cy={node.y} r="23" fill="none" stroke={highContrast ? 'rgba(255,224,51,0.5)' : 'rgba(59,91,219,0.4)'} strokeWidth="1.5" className="nl-beacon-halo" />
+                      <text
+                        x={node.x}
+                        y={above ? Math.max(node.y - 30, 20) : Math.min(node.y + 38, diagram.H - 6)}
+                        textAnchor="middle"
+                        fontSize="9.5"
+                        fontWeight="800"
+                        className={highContrast ? 'fill-[#FFE033]' : 'fill-[#1C3FAA]'}
+                      >
+                        💡 {t.schematicNextStopLabel}: {shortLabel}
+                      </text>
+                    </g>
+                  )}
 
                   {pickup && dropoff && (
                     <>
@@ -479,15 +316,7 @@ export const CampusRouteSchematic: React.FC<CampusRouteSchematicProps> = ({
                 return (
                   <>
                     <rect x={px} y={py} width={pillW} height="18" rx="9" fill={highContrast ? '#FFE033' : '#212529'} />
-                    <text
-                      x={px + pillW / 2}
-                      y={py}
-                      dominantBaseline="central"
-                      textAnchor="middle"
-                      fontSize="9"
-                      fontWeight="800"
-                      fill={highContrast ? '#000' : '#FFFFFF'}
-                    >
+                    <text x={px + pillW / 2} y={py} dominantBaseline="central" textAnchor="middle" fontSize="9" fontWeight="800" fill={highContrast ? '#000' : '#FFFFFF'}>
                       🚌 {t.schematicBusNowLabel}
                     </text>
                   </>
@@ -499,20 +328,13 @@ export const CampusRouteSchematic: React.FC<CampusRouteSchematicProps> = ({
       )}
 
       {/* Legend (shared by both views) */}
-      <div
-        className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[10px] font-bold"
-        data-testid="schematic-legend"
-      >
-        <span className={highContrast ? 'text-[#FFE033]' : 'text-[#74B816]'}>
-          ▲ {t.schematicLegendPickup}
-        </span>
-        <span className={highContrast ? 'text-[#FFE033]' : 'text-[#E03131]'}>
-          ■ {t.schematicLegendDropoff}
-        </span>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[10px] font-bold" data-testid="schematic-legend">
+        <span className={highContrast ? 'text-[#FFE033]' : 'text-[#74B816]'}>▲ {t.schematicLegendPickup}</span>
+        <span className={highContrast ? 'text-[#FFE033]' : 'text-[#E03131]'}>■ {t.schematicLegendDropoff}</span>
         <span className={highContrast ? 'text-[#FFE033]' : 'text-[#212529]'}>
-          <BusIcon className="inline w-3.5 h-3.5 -mt-0.5" aria-hidden="true" />{' '}
-          {t.schematicLegendBus}
+          <BusIcon className="inline w-3.5 h-3.5 -mt-0.5" aria-hidden="true" /> {t.schematicLegendBus}
         </span>
+        <span className={highContrast ? 'text-[#FFE033]' : 'text-[#1C3FAA]'}>💡 {t.schematicNextStopLabel}: {nextStop}</span>
         {sharedStop && (
           <span className={highContrast ? 'text-[#FFE033]' : 'text-[#5C3C00]'} data-testid="schematic-shared-stop-note">
             ▲■ {t.schematicPickupDropoffSame}
@@ -581,3 +403,126 @@ export const CampusRouteSchematic: React.FC<CampusRouteSchematicProps> = ({
     </div>
   );
 };
+
+/**
+ * Leaflet Map View: a real interactive map mounted client-only. Dragging and
+ * zoom controls are always on; OSM streets is the default base layer with an
+ * Esri World Imagery satellite toggle. The active route is drawn as a blue
+ * polyline through the exact coordinates, the current->next leg pulses, and
+ * the next stop carries a glowing beacon ring. Markers use divIcon so their
+ * halos/labels are styled by the [data-theme] CSS custom properties.
+ */
+function LeafletCampusMap({
+  language,
+  route,
+  currentStopIndex,
+  nextStopIndex,
+  pickupStop,
+  dropoffStop,
+  selectedStop,
+  onSelectStop,
+}: {
+  language: Language;
+  route: RouteDefinition;
+  currentStopIndex: number;
+  nextStopIndex: number;
+  pickupStop: string | null;
+  dropoffStop: string | null;
+  selectedStop: string | null;
+  onSelectStop: (stop: string) => void;
+}): React.ReactElement {
+  const t = TRANSLATIONS[language];
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const controllerRef = useRef<LeafletController | null>(null);
+  const [tileMode, setTileMode] = useState<'osm' | 'satellite'>('osm');
+  const [mapReady, setMapReady] = useState(false);
+
+  // Client-only mount: leaflet needs a real DOM with dimensions.
+  useEffect(() => {
+    let disposed = false;
+    let controller: LeafletController | null = null;
+    (async () => {
+      const built = await buildLeafletMap(containerRef.current!);
+      if (disposed || !containerRef.current) {
+        built.destroy();
+        return;
+      }
+      controller = built;
+      controllerRef.current = controller;
+      setMapReady(true);
+    })();
+    return () => {
+      disposed = true;
+      controller?.destroy();
+      controllerRef.current = null;
+    };
+  }, []);
+
+  // Route + simulation state updates: redraw layers when props change.
+  useEffect(() => {
+    if (!mapReady) return;
+    controllerRef.current?.render({
+      route,
+      currentStopIndex,
+      nextStopIndex,
+      pickupStop,
+      dropoffStop,
+      selectedStop,
+      language,
+      tileMode,
+      onSelectStop,
+    });
+  }, [mapReady, route, currentStopIndex, nextStopIndex, pickupStop, dropoffStop, selectedStop, language, tileMode, onSelectStop]);
+
+  const nextStopName = route.stops[nextStopIndex];
+
+  return (
+    <div className="space-y-2" data-testid="leaflet-map-view">
+      {/* Map canvas: explicit height, fully interactive (drag + zoom) */}
+      <div
+        ref={containerRef}
+        className="nl-leaflet-map rounded-xl border overflow-hidden z-0"
+        style={{ height: MAP_HEIGHT }}
+        role="application"
+        aria-label={`${t.campusMapTitle}: ${route.name[language]}`}
+      />
+
+      {/* Tile source toggle (OSM streets / Esri satellite) */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div role="group" aria-label="Map tile source" className="flex items-center p-0.5 rounded-lg border border-[#CED4DA] bg-white">
+          <button
+            type="button"
+            onClick={() => setTileMode('osm')}
+            aria-pressed={tileMode === 'osm'}
+            data-testid="tile-toggle-osm"
+            className={`min-h-[30px] px-2.5 py-1 rounded-md text-[10px] font-extrabold flex items-center gap-1 cursor-pointer ${
+              tileMode === 'osm' ? 'bg-[#212529] text-white' : 'text-[#495057]'
+            }`}
+          >
+            <MapIcon className="w-3 h-3" aria-hidden="true" />
+            <span>OSM</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setTileMode('satellite')}
+            aria-pressed={tileMode === 'satellite'}
+            data-testid="tile-toggle-satellite"
+            className={`min-h-[30px] px-2.5 py-1 rounded-md text-[10px] font-extrabold flex items-center gap-1 cursor-pointer ${
+              tileMode === 'satellite' ? 'bg-[#212529] text-white' : 'text-[#495057]'
+            }`}
+          >
+            <Layers className="w-3 h-3" aria-hidden="true" />
+            <span>Esri Satellite</span>
+          </button>
+        </div>
+        {/* Overlay honesty note (schedule-based, not GPS) */}
+        <p
+          data-testid="map-overlay-note"
+          className="text-[9px] font-bold max-w-[60%] text-right opacity-80"
+        >
+          ⏱ {t.schematicOverlayNote} · 💡 {t.schematicNextStopLabel}: {nextStopName}
+        </p>
+      </div>
+    </div>
+  );
+}

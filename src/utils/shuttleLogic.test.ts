@@ -175,20 +175,27 @@ test('loadSharedShuttleState restores persisted Rider and Driver actions safely'
 
 
 
-test('FCSIT snaps to its distinct nearest stop, not FAB', () => {
+test('FCSIT and FENG snap to their distinct nearest stops, not FAB', () => {
   const fcsit = CAMPUS_PLACES.find((p) => p.id === 'fcsit');
-  assert.ok(fcsit);
-  // Landmark-based snapping: FCSIT's coordinate sits nearest FSTS on the
-  // Route 1 loop (~195m) — a faculty stop, never FAB.
+  const feng = CAMPUS_PLACES.find((p) => p.id === 'feng');
+  assert.ok(fcsit && feng);
+  // Landmark-based snapping: FCSIT's coordinate sits nearest FSTS (~195m)
+  // and FENG nearest BHEPA (~127m) on the Route 1 loop — never FAB.
   const fcsitLandmark = findLandmark('fcsit');
-  assert.ok(fcsitLandmark);
+  const fengLandmark = findLandmark('feng');
+  assert.ok(fcsitLandmark && fengLandmark);
   const fcsitSnap = snapToNearestStop(fcsitLandmark, 'route1');
-  assert.ok(fcsitSnap);
+  const fengSnap = snapToNearestStop(fengLandmark, 'route1');
+  assert.ok(fcsitSnap && fengSnap);
   assert.notEqual(fcsitSnap.stopName, 'FAB');
+  assert.notEqual(fengSnap.stopName, 'FAB');
   assert.equal(fcsitSnap.stopName, 'FSTS');
+  assert.equal(fengSnap.stopName, 'BHEPA');
   assert.ok(fcsitSnap.distanceMetres < 300);
-  // FENG has no landmark entry: findLandmark returns null rather than guessing.
-  assert.equal(findLandmark('feng'), null);
+  assert.ok(fengSnap.distanceMetres < 200);
+  // Place mappedStops follow their snapped stops.
+  assert.equal(fcsit.mappedStops.route1, fcsitSnap.stopName);
+  assert.equal(feng.mappedStops.route1, fengSnap.stopName);
   // Place mappedStops remain valid stop names on both routes.
   for (const place of CAMPUS_PLACES) {
     for (const routeId of ['route1', 'route2'] as const) {
@@ -270,11 +277,15 @@ test('nearest-stop snapping matches landmark geography', () => {
   assert.ok(taz);
   assert.equal(taz.stopName, 'BRC Bus Stop');
 
-  // Seroja College is flagged as an outlier with a note.
+  // Seroja College coordinate corrected: on-campus, near Pusat Info (~550m),
+  // no outlier note.
   const seroja = findLandmark('seroja');
-  assert.ok(seroja?.note, 'seroja landmark must carry an outlier note');
-  const serojaSnap = snapToNearestStop(seroja!, 'route1', seroja?.note);
-  assert.ok(serojaSnap?.note);
+  assert.ok(seroja);
+  assert.equal(seroja.note, undefined);
+  const serojaSnap = snapToNearestStop(seroja, 'route1', seroja.note);
+  assert.ok(serojaSnap);
+  assert.equal(serojaSnap.stopName, 'Pusat Info');
+  assert.ok(serojaSnap.distanceMetres < 700);
 
   // distanceMetres is a sane haversine: known pair FAB<->Pusat Info ~1.1km.
   const fab = getStopCoords('FAB')!;

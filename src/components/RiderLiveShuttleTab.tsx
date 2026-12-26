@@ -129,6 +129,24 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
   const formatSnapDistance = (metres: number) =>
     metres >= 1000 ? `${(metres / 1000).toFixed(1)} km` : `${Math.round(metres)} m`;
 
+  // "Use this stop" sets the Origin/Destination selector to the place whose
+  // mapped stop matches the snapped stop, so the stepper, ETA, and map
+  // markers all follow the suggestion.
+  const findPlaceForStop = (stopName: string): CampusPlace | null =>
+    CAMPUS_PLACES.find((p) => p.mappedStops[activeRouteId] === stopName) ?? null;
+
+  const handleUseSnapStop = (target: 'origin' | 'dest', stopName: string) => {
+    const place = findPlaceForStop(stopName);
+    if (!place) return;
+    if (target === 'origin') {
+      setOriginCat(place.category);
+      onPickupChange(place.id, place.bays[0]);
+    } else {
+      setDestCat(place.category);
+      onDropoffChange(place.id, place.bays[0]);
+    }
+  };
+
   const pickupStopIndex = Math.max(0, activeRoute.stops.indexOf(pickupMappedStop));
   const etaMinutes = calculateEtaMinutes(
     bus.currentStopIndex,
@@ -441,11 +459,13 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
                       aria-label={`Select ${r.name[language]} route tab`}
                       className={`min-h-[48px] px-4 py-3 rounded-xl text-left border transition-colors cursor-pointer ${
                         active
-                          ? highContrast
-                            ? 'bg-[#FFE033] text-black border-[#FFE033]'
-                            : rId === 'route1'
-                              ? 'bg-[#212529] text-white border-[#212529]'
-                              : 'bg-[#3B5BDB] text-white border-[#3B5BDB]'
+                          ? `nl-active-ring ${
+                              highContrast
+                                ? 'bg-[#FFE033] text-black border-[#FFE033]'
+                                : rId === 'route1'
+                                  ? 'bg-[#212529] text-white border-[#212529]'
+                                  : 'bg-[#3B5BDB] text-white border-[#3B5BDB]'
+                            }`
                           : highContrast
                             ? 'bg-[#121212] text-[#FFE033] border-[#FFE033]/50'
                             : 'bg-[#F8F9FA] text-[#212529] border-[#DEE2E6] hover:bg-[#E9ECEF]'
@@ -513,9 +533,11 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
                       key={time}
                       className={`px-3 py-1.5 rounded-lg font-mono-tabular text-xs font-bold border ${
                         isNext
-                          ? highContrast
-                            ? 'bg-[#FFE033] text-black border-[#FFE033]'
-                            : 'bg-[#F4C430] text-[#212529] border-[#E0B020]'
+                          ? `nl-active-ring ${
+                              highContrast
+                                ? 'bg-[#FFE033] text-black border-[#FFE033]'
+                                : 'bg-[#F4C430] text-[#212529] border-[#E0B020]'
+                            }`
                           : highContrast
                             ? 'bg-[#121212] text-[#FFE033] border-[#FFE033]/40'
                             : 'bg-[#F8F9FA] text-[#495057] border-[#E9ECEF]'
@@ -602,44 +624,76 @@ export const RiderLiveShuttleTab: React.FC<RiderLiveShuttleTabProps> = ({
               {(pickupSnap || dropoffSnap) && (
                 <div className="pt-3 border-t border-[#E9ECEF] space-y-2" data-testid="closest-stop-notices">
                   {pickupSnap && (
-                    <p
+                    <div
                       data-testid="closest-stop-pickup"
-                      className={`text-xs font-semibold flex flex-wrap items-baseline gap-x-1.5 ${
-                        highContrast ? 'text-[#FFE033]' : 'text-[#1C3FAA]'
+                      className={`p-2.5 rounded-xl border flex flex-wrap items-center gap-x-2 gap-y-1.5 ${
+                        highContrast
+                          ? 'bg-[#121212] border-[#FFE033] text-[#FFE033]'
+                          : 'bg-[#EDF2FF] border-[#BAC8FF] text-[#1C3FAA]'
                       }`}
                     >
                       <span aria-hidden="true">▲</span>
-                      <strong className="font-extrabold">{t.closestStopLabel}:</strong>
-                      <span>
-                        {pickupSnap.stopName} ({formatSnapDistance(pickupSnap.distanceMetres)}) —{' '}
+                      <p className="text-xs font-semibold flex-1 min-w-[180px]">
+                        <strong className="font-extrabold">{t.closestStopLabel}:</strong>{' '}
+                        {pickupSnap.stopName} (~{formatSnapDistance(pickupSnap.distanceMetres)}) —{' '}
                         {pickupPlace.name}
-                      </span>
-                      {pickupSnap.note && (
-                        <span className="w-full text-[10px] font-bold opacity-80">
-                          ⚠ {t.closestStopOutlierNote}
-                        </span>
+                        {pickupSnap.note && (
+                          <span className="block text-[10px] font-bold opacity-80">
+                            ⚠ {t.closestStopOutlierNote}
+                          </span>
+                        )}
+                      </p>
+                      {findPlaceForStop(pickupSnap.stopName) && (
+                        <button
+                          type="button"
+                          onClick={() => handleUseSnapStop('origin', pickupSnap.stopName)}
+                          data-testid="use-stop-pickup-btn"
+                          className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-extrabold border cursor-pointer ${
+                            highContrast
+                              ? 'bg-[#FFE033] text-black border-[#FFE033]'
+                              : 'bg-[#3B5BDB] text-white border-[#3B5BDB] hover:bg-[#364FC7]'
+                          }`}
+                        >
+                          {t.useThisStopBtn}
+                        </button>
                       )}
-                    </p>
+                    </div>
                   )}
                   {dropoffSnap && (
-                    <p
+                    <div
                       data-testid="closest-stop-dropoff"
-                      className={`text-xs font-semibold flex flex-wrap items-baseline gap-x-1.5 ${
-                        highContrast ? 'text-[#FFE033]' : 'text-[#1C3FAA]'
+                      className={`p-2.5 rounded-xl border flex flex-wrap items-center gap-x-2 gap-y-1.5 ${
+                        highContrast
+                          ? 'bg-[#121212] border-[#FFE033] text-[#FFE033]'
+                          : 'bg-[#EDF2FF] border-[#BAC8FF] text-[#1C3FAA]'
                       }`}
                     >
                       <span aria-hidden="true">■</span>
-                      <strong className="font-extrabold">{t.closestStopLabel}:</strong>
-                      <span>
-                        {dropoffSnap.stopName} ({formatSnapDistance(dropoffSnap.distanceMetres)}) —{' '}
+                      <p className="text-xs font-semibold flex-1 min-w-[180px]">
+                        <strong className="font-extrabold">{t.closestStopLabel}:</strong>{' '}
+                        {dropoffSnap.stopName} (~{formatSnapDistance(dropoffSnap.distanceMetres)}) —{' '}
                         {dropoffPlace.name}
-                      </span>
-                      {dropoffSnap.note && (
-                        <span className="w-full text-[10px] font-bold opacity-80">
-                          ⚠ {t.closestStopOutlierNote}
-                        </span>
+                        {dropoffSnap.note && (
+                          <span className="block text-[10px] font-bold opacity-80">
+                            ⚠ {t.closestStopOutlierNote}
+                          </span>
+                        )}
+                      </p>
+                      {findPlaceForStop(dropoffSnap.stopName) && (
+                        <button
+                          type="button"
+                          onClick={() => handleUseSnapStop('dest', dropoffSnap.stopName)}
+                          data-testid="use-stop-dropoff-btn"
+                          className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-extrabold border cursor-pointer ${
+                            highContrast
+                              ? 'bg-[#FFE033] text-black border-[#FFE033]'
+                              : 'bg-[#3B5BDB] text-white border-[#3B5BDB] hover:bg-[#364FC7]'
+                          }`}
+                        >
+                          {t.useThisStopBtn}
+                        </button>
                       )}
-                    </p>
+                    </div>
                   )}
                 </div>
               )}

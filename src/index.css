@@ -477,3 +477,287 @@ iframe {
     animation: none;
   }
 }
+
+/* ================================================================
+   LEAFLET MAP LAYER — theme-aware tokens (--nl-*)
+   Route polyline, next-stop lightbulb beacon, marker halos, and
+   popups read CSS custom properties scoped to [data-theme] so they
+   stay readable over both OSM streets and Esri satellite tiles.
+   Marker chips carry a dark/light halo behind them so text remains
+   legible on any tile imagery. Tile <img> layers are never inverted.
+   ================================================================ */
+
+html, html[data-theme="light"] {
+  --nl-route: #3B5BDB;
+  --nl-next: #F4C430;
+  --nl-beacon: #F4C430;
+  --nl-beacon-halo: rgba(244, 196, 48, 0.45);
+  --nl-marker-bg: #FFFFFF;
+  --nl-marker-text: #212529;
+  --nl-marker-halo: rgba(255, 255, 255, 0.92);
+  --nl-marker-border: #212529;
+  --nl-bus-bg: #212529;
+  --nl-bus-text: #FFFFFF;
+  --nl-popup-bg: #FFFFFF;
+  --nl-popup-text: #212529;
+  --nl-popup-border: #E9ECEF;
+}
+
+html[data-theme="dark"] {
+  --nl-route: #748FFC;
+  --nl-next: #F4C430;
+  --nl-beacon: #FFE033;
+  --nl-beacon-halo: rgba(255, 224, 51, 0.5);
+  --nl-marker-bg: #1F1F1F;
+  --nl-marker-text: #F1F3F5;
+  --nl-marker-halo: rgba(0, 0, 0, 0.82);
+  --nl-marker-border: #F1F3F5;
+  --nl-bus-bg: #FFE033;
+  --nl-bus-text: #000000;
+  --nl-popup-bg: #1F1F1F;
+  --nl-popup-text: #F1F3F5;
+  --nl-popup-border: #3B4149;
+}
+
+html[data-theme="spacy"] {
+  --nl-route: #8B9DF5;
+  --nl-next: #A5B4FC;
+  --nl-beacon: #C3CDFB;
+  --nl-beacon-halo: rgba(139, 157, 245, 0.55);
+  --nl-marker-bg: #121729;
+  --nl-marker-text: #E6EAF5;
+  --nl-marker-halo: rgba(10, 14, 26, 0.85);
+  --nl-marker-border: #C3CDFB;
+  --nl-bus-bg: #8B9DF5;
+  --nl-bus-text: #0A0E1A;
+  --nl-popup-bg: #121729;
+  --nl-popup-text: #E6EAF5;
+  --nl-popup-border: #39415C;
+}
+
+html[data-theme="cyberpunk"] {
+  --nl-route: #00E5D0;
+  --nl-next: #FF3DBE;
+  --nl-beacon: #00E5D0;
+  --nl-beacon-halo: rgba(0, 229, 208, 0.55);
+  --nl-marker-bg: #14181D;
+  --nl-marker-text: #E8F7FA;
+  --nl-marker-halo: rgba(11, 15, 18, 0.88);
+  --nl-marker-border: #00E5D0;
+  --nl-bus-bg: #FF3DBE;
+  --nl-bus-text: #FFFFFF;
+  --nl-popup-bg: #14181D;
+  --nl-popup-text: #E8F7FA;
+  --nl-popup-border: #2E3A42;
+}
+
+html[data-theme="botanical"] {
+  --nl-route: #58B368;
+  --nl-next: #8FCE91;
+  --nl-beacon: #A9DDB0;
+  --nl-beacon-halo: rgba(143, 206, 145, 0.55);
+  --nl-marker-bg: #18231C;
+  --nl-marker-text: #E9F2E9;
+  --nl-marker-halo: rgba(16, 23, 19, 0.85);
+  --nl-marker-border: #8FCE91;
+  --nl-bus-bg: #8FCE91;
+  --nl-bus-text: #101713;
+  --nl-popup-bg: #18231C;
+  --nl-popup-text: #E9F2E9;
+  --nl-popup-border: #3A4D3E;
+}
+
+/* OKU high contrast: yellow-on-black markers, unmistakable beacon. */
+html.oku-high-contrast {
+  --nl-route: #FFE033;
+  --nl-next: #FFE033;
+  --nl-beacon: #FFE033;
+  --nl-beacon-halo: rgba(255, 224, 51, 0.6);
+  --nl-marker-bg: #000000;
+  --nl-marker-text: #FFE033;
+  --nl-marker-halo: rgba(0, 0, 0, 0.9);
+  --nl-marker-border: #FFE033;
+  --nl-bus-bg: #FFE033;
+  --nl-bus-text: #000000;
+  --nl-popup-bg: #000000;
+  --nl-popup-text: #FFE033;
+  --nl-popup-border: #FFE033;
+}
+
+/* --- Leaflet map canvas --- */
+.nl-leaflet-map {
+  background: var(--nl-marker-bg);
+  /* Contain the map so rounded corners never clip controls. */
+  contain: content;
+}
+
+/* Tile <img> layers must never be inverted or themed. */
+.leaflet-tile img,
+.leaflet-tile {
+  filter: none !important;
+}
+
+/* --- Route lines: base + pulsing next leg --- */
+.nl-route-line {
+  stroke: var(--nl-route);
+}
+.nl-next-leg {
+  stroke: var(--nl-next);
+  animation: nl-leg-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes nl-leg-pulse {
+  0%, 100% { stroke-opacity: 1; }
+  50% { stroke-opacity: 0.45; }
+}
+
+/* --- DivIcon markers: halo-backed chips readable over any tiles --- */
+.nl-marker-wrap { background: transparent; border: 0; }
+.nl-map-marker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px 2px 5px;
+  border-radius: 999px;
+  background: var(--nl-marker-halo);
+  box-shadow: 0 0 0 1.5px var(--nl-marker-border), 0 2px 6px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--nl-marker-text);
+  cursor: pointer;
+}
+.nl-marker-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--nl-marker-bg);
+  border: 2px solid var(--nl-marker-border);
+  font-size: 9px;
+  line-height: 1;
+}
+.nl-marker-label em {
+  display: block;
+  font-style: normal;
+  font-size: 8.5px;
+  font-weight: 800;
+  opacity: 0.95;
+  color: var(--nl-marker-text);
+}
+.nl-marker-bus .nl-marker-dot {
+  background: var(--nl-bus-bg);
+  color: var(--nl-bus-text);
+  border-color: var(--nl-bus-text);
+}
+.nl-marker-pickup .nl-marker-dot { border-color: #74B816; }
+.nl-marker-dropoff .nl-marker-dot { border-color: #E03131; }
+.nl-marker-selected {
+  outline: 2px dashed var(--nl-marker-border);
+  outline-offset: 3px;
+}
+
+/* --- Next-stop lightbulb beacon: glowing rings around the marker --- */
+.nl-marker-next .nl-marker-dot {
+  background: var(--nl-next);
+  color: var(--nl-bus-text);
+}
+.nl-beacon {
+  position: absolute;
+  left: -1px;
+  top: 50%;
+  transform: translate(0, -50%);
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  border: 2.5px solid var(--nl-beacon);
+  box-shadow: 0 0 10px var(--nl-beacon-halo);
+  animation: nl-beacon-pulse 1.2s ease-out infinite;
+  pointer-events: none;
+}
+.nl-beacon-outer {
+  width: 27px;
+  height: 27px;
+  left: -4px;
+  border-width: 1.5px;
+  border-color: var(--nl-beacon-halo);
+  animation-delay: 0.35s;
+}
+
+@keyframes nl-beacon-pulse {
+  0% { transform: translate(0, -50%) scale(0.7); opacity: 1; }
+  100% { transform: translate(0, -50%) scale(1.6); opacity: 0; }
+}
+
+/* Schematic-view SVG beacon rings share the same pulse. */
+.nl-beacon-ring {
+  animation: nl-svg-beacon 1.2s ease-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.nl-beacon-halo {
+  animation: nl-svg-beacon 1.2s ease-out infinite;
+  animation-delay: 0.3s;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes nl-svg-beacon {
+  0% { transform: scale(0.75); opacity: 1; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+
+/* --- Leaflet popups + controls follow the theme --- */
+.leaflet-popup-content-wrapper {
+  background: var(--nl-popup-bg);
+  color: var(--nl-popup-text);
+  border: 1px solid var(--nl-popup-border);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+.leaflet-popup-tip {
+  background: var(--nl-popup-bg);
+  border: 1px solid var(--nl-popup-border);
+}
+.leaflet-popup-content { font-family: var(--font-body); font-size: 11px; }
+.leaflet-popup-content .nl-popup-sub { opacity: 0.75; }
+.leaflet-container .leaflet-control-attribution {
+  background: var(--nl-marker-halo);
+  color: var(--nl-marker-text);
+  font-size: 9px;
+}
+.leaflet-container .leaflet-control-attribution a {
+  color: var(--nl-marker-text);
+  text-decoration: underline;
+}
+.leaflet-bar a {
+  background: var(--nl-marker-bg);
+  color: var(--nl-marker-text);
+  border-color: var(--nl-popup-border);
+}
+
+/* --- Route 1 / stop & schedule pills: unmistakable active state --- */
+html[data-theme] .nl-active-ring {
+  box-shadow: 0 0 0 2px var(--theme-bg), 0 0 0 4.5px var(--theme-focus);
+}
+html[data-theme] .bg-\[\#212529\].text-white.nl-active-ring { color: var(--theme-surface-header-text); }
+html[data-theme] .bg-\[\#3B5BDB\].text-white.nl-active-ring { color: var(--theme-accent-strong-text); }
+html[data-theme] .bg-\[\#F4C430\].text-\[\#212529\].nl-active-ring { color: var(--theme-accent-contrast); }
+
+/* Selected departure-time pill + current-stop pill: bold ring, themed fill. */
+html[data-theme] .bg-\[\#F4C430\].text-\[\#212529\].border-\[\#E0B020\] {
+  color: var(--theme-accent-contrast);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nl-next-leg,
+  .nl-beacon,
+  .nl-beacon-outer,
+  .nl-beacon-ring,
+  .nl-beacon-halo {
+    animation: none;
+  }
+}
+

@@ -68,6 +68,7 @@ export interface CopyBundle {
   themeNameBotanical: string;
   closestStopLabel: string;
   closestStopOutlierNote: string;
+  useThisStopBtn: string;
   stopRequestTitle: string;
   originLabel: string;
   destinationLabel: string;
@@ -245,6 +246,7 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     themeNameBotanical: 'Botanical',
     closestStopLabel: 'Closest shuttle stop',
     closestStopOutlierNote: 'landmark coordinate looks off — double-check before walking',
+    useThisStopBtn: 'Use this stop',
     stopRequestTitle: 'Pick-Up & Drop-Off Stop Request',
     originLabel: 'Origin (Pick-Up)',
     destinationLabel: 'Destination (Drop-Off)',
@@ -423,6 +425,7 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     themeNameBotanical: 'Botani',
     closestStopLabel: 'Hentian bas terdekat',
     closestStopOutlierNote: 'koordinat mercu tanda nampak jauh — semak dulu sebelum berjalan',
+    useThisStopBtn: 'Guna hentian ini',
     stopRequestTitle: 'Permintaan Hentian Naik & Turun',
     originLabel: 'Asal (Naik)',
     destinationLabel: 'Destinasi (Turun)',
@@ -601,6 +604,7 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     themeNameBotanical: 'Botani',
     closestStopLabel: 'Pondok bas paling dek',
     closestStopOutlierNote: 'koordinat landmark kedak jauh — semak dulu sebelum jalan kaki',
+    useThisStopBtn: 'Guna sitok',
     stopRequestTitle: 'Pilih Tempat Naik & Tempat Turun',
     originLabel: 'Dari Sini (Naik)',
     destinationLabel: 'Mok Turun Sitok',
@@ -779,6 +783,7 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     themeNameBotanical: 'نباتي',
     closestStopLabel: 'أقرب محطة حافلات',
     closestStopOutlierNote: 'إحداثيات المعلم تبدو بعيدة — تحقق قبل المشي',
+    useThisStopBtn: 'استخدم هذه المحطة',
     stopRequestTitle: 'طلب محطة الصعود والنزول',
     originLabel: 'نقطة الانطلاق (الصعود)',
     destinationLabel: 'الوجهة (النزول)',
@@ -956,6 +961,7 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     themeNameBotanical: '植物园',
     closestStopLabel: '最近班车停靠站',
     closestStopOutlierNote: '地标坐标疑似偏差——步行前请先核实',
+    useThisStopBtn: '使用此站点',
     stopRequestTitle: '上下车站点预约',
     originLabel: '起点（上车）',
     destinationLabel: '终点（下车）',
