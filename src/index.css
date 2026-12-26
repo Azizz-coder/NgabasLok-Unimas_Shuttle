@@ -709,6 +709,14 @@ html.oku-high-contrast {
   opacity: 0.95;
   color: var(--nl-marker-text);
 }
+/* Label decluttering at wide zoom: JS tags consecutive corridor markers
+   (Rafflesia, Asma Cake House, Desa Ilmu 12, Cempaka, BRC) with
+   nl-marker-label-left so adjacent labels alternate sides and never
+   overlap. */
+.nl-map-marker .nl-marker-label.nl-label-left {
+  left: auto;
+  right: calc(100% + 4px);
+}
 .nl-marker-bus .nl-marker-dot {
   background: var(--nl-bus-bg);
   color: var(--nl-bus-text);

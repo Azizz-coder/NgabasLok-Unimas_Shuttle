@@ -164,6 +164,17 @@ export async function buildLeafletMap(
     scrollWheelZoom: true,
   });
 
+  // Dedicated pane for stop markers, elevated above route lines, chevrons,
+  // and default overlays so every numbered stop stays clickable even when
+  // decorative divIcons sit on top of it in the shared marker pane.
+  const stopPane = map.createPane('nl-stops');
+  stopPane.style.zIndex = '650'; // above overlay/marker panes (400/600)
+  stopPane.style.pointerEvents = 'none';
+  // Chevron/decoration pane stays below stops but above route lines.
+  const decoPane = map.createPane('nl-decor');
+  decoPane.style.zIndex = '450';
+  decoPane.style.pointerEvents = 'none';
+
   const arrowEntries: {
     a: { lat: number; lng: number };
     b: { lat: number; lng: number };
@@ -209,71 +220,90 @@ export async function buildLeafletMap(
   const coord = (stop: string) => getStopCoords(stop);
 
   /**
-   * Adds directional chevrons along a polyline segment (`outbound` = solid
-   * filled chevron; `return` = hollow dashed chevron + subtle ↺ badge).
-   * Bearings are computed strictly in map pixel space (`latLngToLayerPoint`)
-   * along the forward travel vector `a -> b`.
+   * Adds AT MOST ONE clean direction chevron per major stop-to-stop leg —
+   * not scattered along every waypoint. The chevron is placed at the leg's
+   * projected midpoint and its bearing is computed strictly in projected
+   * pixel space (`latLngToLayerPoint`) over the leg's full road geometry,
+   * so it always points along actual travel direction (zero backwards
+   * arrows at any zoom). Outbound = solid filled; return = hollow dashed.
+   */
+  const addLegChevron = (
+    legPath: { lat: number; lng: number }[],
+    phase: LegPhase,
+  ): void => {
+    if (legPath.length < 2) return;
+    // Bearing over the whole leg: first -> last road point (projected).
+    const pA = map.latLngToLayerPoint([legPath[0].lat, legPath[0].lng]);
+    const pB = map.latLngToLayerPoint(
+      [legPath[legPath.length - 1].lat, legPath[legPath.length - 1].lng],
+    );
+    // Skip degenerate legs that render as a point at this zoom.
+    if (Math.abs(pB.x - pA.x) < 2 && Math.abs(pB.y - pA.y) < 2) return;
+    const deg = computePixelBearingDeg(pA, pB);
+
+    // Place at the projected midpoint of the leg's geometry (a real road
+    // point, so the chevron hugs the polyline).
+    const midIdx = Math.floor((legPath.length - 1) / 2);
+    const mid = legPath[midIdx];
+
+    const svgPath = '<path d="M2 2.5 L14.5 8 L2 13.5 L5.5 8 Z" />';
+    const retTag =
+      phase === 'return'
+        ? '<span class="nl-arrow-ret-tag" aria-hidden="true">↺</span>'
+        : '';
+
+    const arrowMarker = L.marker([mid.lat, mid.lng], {
+      interactive: false,
+      keyboard: false,
+      pane: 'nl-decor',
+      icon: L.divIcon({
+        className: 'nl-arrow-wrap',
+        html: `<span class="nl-arrow nl-arrow-${phase}" style="transform: rotate(${deg.toFixed(2)}deg)"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">${svgPath}</svg></span>${retTag}`,
+        iconSize: [16, 16],
+        iconAnchor: [8, 8],
+      }),
+      zIndexOffset: 0,
+    });
+
+    arrowMarker.on('add', () => {
+      const p1 = map.latLngToLayerPoint([legPath[0].lat, legPath[0].lng]);
+      const p2 = map.latLngToLayerPoint([
+        legPath[legPath.length - 1].lat,
+        legPath[legPath.length - 1].lng,
+      ]);
+      const el = arrowMarker.getElement()?.querySelector('.nl-arrow');
+      if (el instanceof HTMLElement) {
+        el.style.transform = `rotate(${computePixelBearingDeg(p1, p2).toFixed(2)}deg)`;
+      }
+    });
+
+    arrowMarker.addTo(arrowLayer);
+    arrowEntries.push({ a: legPath[0], b: legPath[legPath.length - 1], marker: arrowMarker });
+  };
+
+  /**
+   * Emits one chevron per major leg (stop[i] -> stop[i+1]) along the road
+   * path for the given phase. The wrap-around final leg is included in the
+   * return phase. Legs must belong to the requested phase.
    */
   const addDirectionArrows = (
     path: { lat: number; lng: number }[],
     phase: LegPhase,
-    stopPoints: { lat: number; lng: number }[],
+    stopPathIdx: number[],
+    allStops: string[],
   ): void => {
-    if (path.length < 3) return;
-    const targetCount = phase === 'return' ? 8 : 14;
-    const step = Math.max(3, Math.floor(path.length / targetCount));
-    const nearAnyStop = (pt: { lat: number; lng: number }) =>
-      stopPoints.some(
-        (s) => Math.abs(s.lat - pt.lat) < 0.00045 && Math.abs(s.lng - pt.lng) < 0.00045,
-      );
-
-    for (let i = step; i < path.length - 1; i += step) {
-      const a = path[i - 1];
-      let b = path[i];
-      if (a.lat === b.lat && a.lng === b.lng && i + 1 < path.length) {
-        b = path[i + 1];
-      }
-      if (a.lat === b.lat && a.lng === b.lng) continue;
-      if (nearAnyStop(a)) continue;
-
-      const mid = { lat: (a.lat + b.lat) / 2, lng: (a.lng + b.lng) / 2 };
-      const pA = map.latLngToLayerPoint([a.lat, a.lng]);
-      const pB = map.latLngToLayerPoint([b.lat, b.lng]);
-      const deg = computePixelBearingDeg(pA, pB);
-
-      const svgPath =
-        phase === 'outbound'
-          ? '<path d="M2 2.5 L14.5 8 L2 13.5 L5.5 8 Z" />'
-          : '<path d="M2 2.5 L14.5 8 L2 13.5 L5.5 8 Z" />';
-      const retTag =
-        phase === 'return'
-          ? '<span class="nl-arrow-ret-tag" aria-hidden="true">↺</span>'
-          : '';
-
-      const arrowMarker = L.marker([mid.lat, mid.lng], {
-        interactive: false,
-        keyboard: false,
-        icon: L.divIcon({
-          className: 'nl-arrow-wrap',
-          html: `<span class="nl-arrow nl-arrow-${phase}" style="transform: rotate(${deg.toFixed(2)}deg)"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">${svgPath}</svg></span>${retTag}`,
-          iconSize: [16, 16],
-          iconAnchor: [8, 8],
-        }),
-        zIndexOffset: -500,
-      });
-
-      arrowMarker.on('add', () => {
-        const p1 = map.latLngToLayerPoint([a.lat, a.lng]);
-        const p2 = map.latLngToLayerPoint([b.lat, b.lng]);
-        const currentDeg = computePixelBearingDeg(p1, p2);
-        const el = arrowMarker.getElement()?.querySelector('.nl-arrow');
-        if (el instanceof HTMLElement) {
-          el.style.transform = `rotate(${currentDeg.toFixed(2)}deg)`;
-        }
-      });
-
-      arrowMarker.addTo(arrowLayer);
-      arrowEntries.push({ a, b, marker: arrowMarker });
+    const stops = stopPathIdx.length;
+    if (stops < 2) return;
+    for (let leg = 0; leg < stops; leg++) {
+      if (getLegPhase(allStops, leg) !== phase) continue;
+      const a = stopPathIdx[leg];
+      // Final stop's leg wraps to the path end, then conceptually to stop 1
+      // (the geometric wrap is drawn once on the full-path return slice).
+      const b = leg + 1 < stops ? stopPathIdx[leg + 1] : path.length - 1;
+      if (a === undefined || b === undefined) continue;
+      const legPath =
+        b > a ? path.slice(a, b + 1) : [...path.slice(a), ...path.slice(0, b + 1)];
+      addLegChevron(legPath, phase);
     }
   };
 
@@ -288,6 +318,8 @@ export async function buildLeafletMap(
     isReturn: boolean;
     label: string;
     sublabel: string;
+    /** Flip the expanded label to the marker's left (corridor declutter). */
+    labelLeft: boolean;
   }): string => {
     const classes = ['nl-map-marker'];
     if (opts.isBus) classes.push('nl-marker-bus');
@@ -313,12 +345,16 @@ export async function buildLeafletMap(
             ? '<span class="nl-role-pin nl-role-dropoff" aria-hidden="true">■</span>'
             : '';
 
+    const labelClass = opts.labelLeft
+      ? 'nl-marker-label nl-label-left'
+      : 'nl-marker-label';
+
     return `<div class="${classes.join(' ')}">
       ${opts.isNext ? '<span class="nl-beacon"></span><span class="nl-beacon nl-beacon-outer"></span>' : ''}
       ${cornerBadge}
       ${roleTag}
       <span class="nl-marker-dot">${dotContent}</span>
-      <span class="nl-marker-label">${escapeHtml(opts.label)}${opts.sublabel ? `<em>${escapeHtml(opts.sublabel)}</em>` : ''}</span>
+      <span class="${labelClass}">${escapeHtml(opts.label)}${opts.sublabel ? `<em>${escapeHtml(opts.sublabel)}</em>` : ''}</span>
     </div>`;
   };
 
@@ -407,13 +443,10 @@ export async function buildLeafletMap(
         ).addTo(routeLayer);
       }
 
-      const stopCoordsList = route.stops
-        .map((s) => coord(s))
-        .filter((c): c is { lat: number; lng: number } => c !== null);
-
-      // Directional chevrons: solid filled outbound vs dashed hollow return.
-      addDirectionArrows(outboundPath, 'outbound', stopCoordsList);
-      addDirectionArrows(returnPath, 'return', stopCoordsList);
+      // Directional chevrons: at most one per major leg, solid filled
+      // outbound vs dashed hollow return.
+      addDirectionArrows(outboundPath, 'outbound', stopPathIndices, route.stops);
+      addDirectionArrows(returnPath, 'return', stopPathIndices, route.stops);
 
       // Heading-off leg (current -> next, road-following) pulses on top.
       const legPath = roadSegmentBetween(
@@ -439,6 +472,12 @@ export async function buildLeafletMap(
       // duplicate-coordinate return/terminal stops receive DUP_OFFSET.
       const seenCoords = new Map<string, number>();
       const markersByStop = new Map<string, Marker>();
+      // Corridor declutter: track which side the previous close stop's label
+      // used so consecutive neighbours (Rafflesia, Asma, Desa Ilmu 12,
+      // Cempaka, BRC) alternate left/right instead of overlapping.
+      let prevClose = false;
+      let prevLabelLeft = false;
+      let labelLeft = false;
 
       route.stops.forEach((stop, idx) => {
         const base = coord(stop);
@@ -447,6 +486,19 @@ export async function buildLeafletMap(
         const dup = seenCoords.get(key) ?? 0;
         seenCoords.set(key, dup + 1);
         const c = resolveStopMarkerPosition(base, dup);
+        const prevBase = idx > 0 ? coord(route.stops[idx - 1]) : null;
+        const closeToPrev =
+          prevBase !== null &&
+          Math.abs(prevBase.lat - base.lat) < 0.004 &&
+          Math.abs(prevBase.lng - base.lng) < 0.004;
+        if (closeToPrev && prevClose) {
+          // Two+ in a row: alternate the side.
+          labelLeft = !prevLabelLeft;
+        } else {
+          labelLeft = false;
+        }
+        prevClose = closeToPrev;
+        prevLabelLeft = labelLeft;
 
         const isBus = idx === currentStopIndex;
         const isNext = idx === nextStopIndex;
@@ -479,6 +531,11 @@ export async function buildLeafletMap(
         const marker = L.marker([c.lat, c.lng], {
           interactive: true,
           bubblingMouseEvents: false,
+          // Elevated stop pane (z-index 650): numbered stops always sit
+          // above route lines and decorative chevrons, so overlapping
+          // divIcons never steal clicks from Kolej Rafflesia, Asma Cake
+          // House, Desa Ilmu 12, Cempaka, or BRC.
+          pane: 'nl-stops',
           icon: L.divIcon({
             className: 'nl-marker-wrap',
             html: markerHtml({
@@ -492,6 +549,7 @@ export async function buildLeafletMap(
               isReturn,
               label: `${idx + 1}. ${short}`,
               sublabel,
+              labelLeft,
             }),
             iconSize: [28, 28],
             iconAnchor: [14, 14],
