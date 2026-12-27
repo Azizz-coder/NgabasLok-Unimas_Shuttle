@@ -159,15 +159,6 @@ export async function buildLeafletMap(
     scrollWheelZoom: true,
   });
 
-  // Mobile-safe sizing: the container can mount with stale/zero dimensions
-  // (lazy view switch, keyboard/URL bar shifts, orientation change). Without
-  // invalidateSize, fitBounds computes against the wrong viewport and the
-  // route polyline renders clipped or offset — especially visible on the
-  // longer Route 2 loop. Re-measure on mount settle + every window resize.
-  const remeasure = () => map.invalidateSize();
-  const remeasureTimer = window.setTimeout(remeasure, 250);
-  window.addEventListener('resize', remeasure);
-
   // Dedicated pane for stop markers, elevated above route lines and default
   // overlays so every numbered stop stays clickable.
   const stopPane = map.createPane('nl-stops');
@@ -192,9 +183,27 @@ export async function buildLeafletMap(
   const markerLayer: LayerGroup = L.layerGroup().addTo(map);
 
   let fittedRoute: string | null = null;
+  let fittedBounds: L.LatLngBounds | null = null;
+  let lastSizeKey = '';
   let lastHandledFocusSeq = -1;
   let openPopupStop: string | null = null;
   let isClearingLayers = false;
+
+  // Mobile-safe sizing: the container can mount with stale/zero dimensions
+  // (lazy view switch, keyboard/URL bar shifts, orientation change). Without
+  // invalidateSize + re-fitting changed bounds, the longer Route 2 loop can
+  // clip or drift off-screen.
+  const remeasure = () => {
+    map.invalidateSize({ pan: false });
+    const sizeKey = `${container.clientWidth}x${container.clientHeight}`;
+    if (fittedBounds && container.clientWidth > 0 && container.clientHeight > 0 && sizeKey !== lastSizeKey) {
+      lastSizeKey = sizeKey;
+      map.fitBounds(fittedBounds, { padding: [36, 36] });
+      syncZoomDetailClass();
+    }
+  };
+  const remeasureTimer = window.setTimeout(remeasure, 250);
+  window.addEventListener('resize', remeasure);
 
   const coord = (stop: string) => getStopCoords(stop);
 
@@ -224,7 +233,10 @@ export async function buildLeafletMap(
     // marker sits beside its origin marker — never a lat/lng geography shift.
     if (opts.isReturn) classes.push('nl-marker-dup');
 
-    const dotContent = opts.isBus ? '🚌' : String(opts.stopNumber);
+    const dotContent = String(opts.stopNumber);
+    const busBadge = opts.isBus
+      ? '<span class="nl-badge nl-badge-bus" aria-hidden="true">🚌</span>'
+      : '';
     const cornerBadge = opts.isReturn
       ? '<span class="nl-badge nl-badge-return" aria-hidden="true">↺</span>'
       : opts.isStart
@@ -245,6 +257,7 @@ export async function buildLeafletMap(
 
     return `<div class="${classes.join(' ')}">
       ${opts.isNext ? '<span class="nl-beacon"></span><span class="nl-beacon nl-beacon-outer"></span>' : ''}
+      ${busBadge}
       ${cornerBadge}
       ${roleTag}
       <span class="nl-marker-dot">${dotContent}</span>
@@ -293,19 +306,18 @@ export async function buildLeafletMap(
       const routeKey = `${route.id}:${route.stops.length}:${roadPath.length}`;
       if (fittedRoute !== routeKey) {
         fittedRoute = routeKey;
-        map.invalidateSize();
-        map.fitBounds(
-          L.latLngBounds(roadPath.map((c) => [c.lat, c.lng] as [number, number])),
-          { padding: [28, 28] },
-        );
+        fittedBounds = L.latLngBounds(roadPath.map((c) => [c.lat, c.lng] as [number, number]));
+        map.invalidateSize({ pan: false });
+        lastSizeKey = `${container.clientWidth}x${container.clientHeight}`;
+        map.fitBounds(fittedBounds, { padding: [36, 36] });
         syncZoomDetailClass();
       }
 
       const stopPathIndices = computeStopPathIndices(route.stops, roadPath);
 
-      // Full loop context: ONE muted reference polyline (thin, low opacity).
-      // Outbound half is solid-muted, return half dashed-muted — the whole
-      // route stays legible without competing with the active leg.
+      // Full loop context: clear route polyline (outbound solid, return
+      // dashed) so the entire Route 2 loop remains unmistakably visible even
+      // when the bus is on a short leg like Asma Cake House -> Desa Ilmu 12.
       const returnStartPathIdx = getReturnPhaseStartPathIndex(route.stops, stopPathIndices);
       const outboundPath =
         returnStartPathIdx > 0 ? roadPath.slice(0, returnStartPathIdx + 1) : roadPath;
@@ -319,8 +331,8 @@ export async function buildLeafletMap(
           outboundPath.map((c) => [c.lat, c.lng] as [number, number]),
           {
             color: 'var(--nl-route)',
-            weight: 3,
-            opacity: 0.45,
+            weight: 4.5,
+            opacity: 0.85,
             className: 'nl-route-line nl-route-ref nl-route-ref-outbound',
           },
         ).addTo(routeLayer);
@@ -330,8 +342,8 @@ export async function buildLeafletMap(
           returnPath.map((c) => [c.lat, c.lng] as [number, number]),
           {
             color: 'var(--nl-route)',
-            weight: 3,
-            opacity: 0.4,
+            weight: 4,
+            opacity: 0.78,
             dashArray: '8 8',
             className: 'nl-route-line nl-route-ref nl-route-ref-return',
           },
@@ -366,10 +378,9 @@ export async function buildLeafletMap(
       // "10. FAB (Return)" sits beside stop 2, not across Sungai Rengit.
       const seenCoords = new Map<string, number>();
       const markersByStop = new Map<string, Marker>();
-      // Corridor declutter: track which side the previous close stop's label
-      // used so consecutive neighbours (Rafflesia, Asma, Desa Ilmu 12,
-      // Cempaka, BRC) alternate left/right instead of overlapping.
-      let prevClose = false;
+      // Corridor declutter: alternate left/right whenever a stop sits within
+      // ~600m of the previous stop so consecutive neighbours (Rafflesia, Asma
+      // Cake House, Desa Ilmu 12, Cempaka, BRC) never overlap labels.
       let prevLabelLeft = false;
       let labelLeft = false;
 
@@ -383,15 +394,9 @@ export async function buildLeafletMap(
         const prevBase = idx > 0 ? coord(route.stops[idx - 1]) : null;
         const closeToPrev =
           prevBase !== null &&
-          Math.abs(prevBase.lat - base.lat) < 0.004 &&
-          Math.abs(prevBase.lng - base.lng) < 0.004;
-        if (closeToPrev && prevClose) {
-          // Two+ in a row: alternate the side.
-          labelLeft = !prevLabelLeft;
-        } else {
-          labelLeft = false;
-        }
-        prevClose = closeToPrev;
+          Math.abs(prevBase.lat - base.lat) < 0.0055 &&
+          Math.abs(prevBase.lng - base.lng) < 0.0055;
+        labelLeft = closeToPrev ? !prevLabelLeft : false;
         prevLabelLeft = labelLeft;
 
         const isBus = idx === currentStopIndex;
@@ -445,11 +450,11 @@ export async function buildLeafletMap(
               sublabel,
               labelLeft,
             }),
-            // 40px hit target (visual dot stays 28px; padding is transparent)
-            // so touch taps and clicks land reliably even with neighboring
-            // markers or expanded labels nearby.
-            iconSize: [40, 40],
-            iconAnchor: [20, 20],
+            // 28px hit target matching the visual badge so closely spaced stops
+            // (Asma Cake House, Desa Ilmu 12, Lake View, Cempaka) never steal
+            // each other's clicks.
+            iconSize: [28, 28],
+            iconAnchor: [14, 14],
           }),
           keyboard: true,
           title: `${idx + 1}. ${stop}`,
@@ -476,7 +481,7 @@ export async function buildLeafletMap(
         });
         marker.bindTooltip(
           `<strong>${idx + 1}. ${escapeHtml(stop)}</strong>${statusTags.length ? `<br/><span class="nl-popup-sub">${escapeHtml(statusTags.join(' · '))}</span>` : ''}`,
-          { direction: 'top', offset: [0, -20], className: 'nl-stop-tooltip' },
+          { direction: 'top', offset: [0, -14], className: 'nl-stop-tooltip' },
         );
 
         // Disambiguator: nearby stops (< ~500 m) render as selectable rows in
@@ -507,7 +512,7 @@ export async function buildLeafletMap(
           `<strong>${idx + 1}. ${escapeHtml(stop)}</strong><br/><span class="nl-popup-sub">${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}</span>${nearbyHtml}`,
           // Anchor well ABOVE the 40px marker so the popup callout never
           // covers the selected stop's own numbered dot.
-          { offset: [0, -26], closeButton: true },
+          { offset: [0, -18], closeButton: true },
         );
         // Event delegation: nearby-stop rows select that stop deterministically.
         marker.on('popupopen', (e) => {

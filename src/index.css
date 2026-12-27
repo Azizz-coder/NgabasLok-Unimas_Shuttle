@@ -647,16 +647,16 @@ html.oku-high-contrast {
   border: 0;
   pointer-events: auto !important;
 }
-/* 40px hit target (matches divIcon iconSize); the visual dot below stays
-   28px centered inside it — transparent padding absorbs taps that would
-   otherwise miss the stop and drag the map instead. */
+/* 28px hit target (matches divIcon iconSize) with 24px visual dot so closely
+   spaced stops (Asma Cake House <-> Desa Ilmu 12, Lake View <-> Cempaka) stay
+   individually tappable without stealing neighbour clicks. */
 .nl-map-marker {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 28px;
+  height: 28px;
   cursor: pointer;
   pointer-events: auto;
 }
@@ -899,7 +899,7 @@ html[data-theme] .bg-\[\#F4C430\].text-\[\#212529\].border-\[\#E0B020\] {
    up-right) so the ↺ marker sits beside its origin stop instead of on top
    of it — geography is never shifted (no more Sungai Rengit drift). */
 .nl-marker-dup {
-  transform: translate(10px, -8px);
+  transform: translate(22px, -12px);
 }
 /* Keep the duplicated marker's number crisp and above its origin's ring. */
 .nl-marker-dup .nl-marker-dot {
@@ -916,11 +916,24 @@ html[data-theme] .bg-\[\#F4C430\].text-\[\#212529\].border-\[\#E0B020\] {
 /* The dup's own numbered dot stays above any neighbouring callout pill. */
 .nl-marker-dup { z-index: 2; position: relative; }
 
-/* Muted full-loop reference polylines (loop context) vs the active leg.
-   Reference stays thin/faint in every theme; the pulsing nl-next-leg keeps
-   its full-weight emphasis. */
-.nl-route-ref-outbound { stroke-opacity: 0.45; }
-.nl-route-ref-return { stroke-opacity: 0.4; }
+.nl-badge-bus {
+  top: -8px;
+  left: -8px;
+  right: auto;
+  width: 16px;
+  height: 16px;
+  z-index: 3;
+  background: var(--nl-bus-bg);
+  color: var(--nl-bus-text);
+  box-shadow: 0 0 0 1.5px var(--nl-marker-halo);
+  font-size: 9px;
+}
+
+/* Full-loop route polylines stay clearly visible in all themes (including
+   Route 2 when the bus is at Asma Cake House), while nl-next-leg pulses
+   on top at full weight. */
+.nl-route-ref-outbound { stroke-opacity: 0.85; }
+.nl-route-ref-return { stroke-opacity: 0.78; }
 html[data-theme] .nl-route-ref { stroke: var(--nl-route); }
 
 /* ================================================================
@@ -974,13 +987,12 @@ html[data-theme] .nl-marker-next .nl-marker-dot { border-color: #101418; }
   color: var(--theme-text);
 }
 
-/* ThemeSwitcher: trigger + menu + items, guaranteed AA contrast in every
-   theme. Rules are self-contained and come AFTER the compat layer, and the
-   component only uses nl-theme-* classes (no Tailwind color utilities that
-   the compat layer would remap out from under these rules). */
-html[data-theme] .nl-theme-trigger,
-html[data-theme] .nl-theme-menu,
-html[data-theme] .nl-theme-option {
+/* ThemeSwitcher: trigger + menu + items, guaranteed >=4.5:1 AA contrast in
+   every theme (Light, Dark, Spacy, Cyberpunk, Botanical) and OKU High Contrast.
+   Menu rows sit explicitly on --theme-surface (idle), --theme-surface-2 (hover),
+   and --theme-accent-soft (active) — never inheriting --theme-surface-header
+   from the header trigger (which would be dark #212529 in Light theme). */
+html[data-theme] .nl-theme-trigger {
   background-color: var(--theme-surface-header);
   color: var(--theme-surface-header-text);
   border-color: var(--theme-border);
@@ -989,16 +1001,23 @@ html[data-theme] .nl-theme-trigger:hover {
   background-color: var(--theme-surface-2);
   color: var(--theme-text);
 }
-/* Popover surface: menu + items sit on --theme-surface with --theme-text —
-   each theme defines this pair at AA (light #FFF/#212529, dark #1F1F1F/
-   #F1F3F5, spacy #121729/#E6EAF5, cyberpunk #14181D/#E8F7FA, botanical
-   #18231C/#E9F2E9). */
 html[data-theme] .nl-theme-menu {
   background-color: var(--theme-surface);
+  color: var(--theme-text);
   border-color: var(--theme-border);
 }
-html[data-theme] .nl-theme-menu-label { color: var(--theme-text-muted); }
-html[data-theme] .nl-theme-option-idle { color: var(--theme-text); }
+html[data-theme] .nl-theme-menu-label {
+  color: var(--theme-text-muted);
+}
+html[data-theme] .nl-theme-option {
+  background-color: var(--theme-surface);
+  color: var(--theme-text);
+  border-color: transparent;
+}
+html[data-theme] .nl-theme-option-idle {
+  background-color: var(--theme-surface);
+  color: var(--theme-text);
+}
 html[data-theme] .nl-theme-option-idle:hover {
   background-color: var(--theme-surface-2);
   color: var(--theme-text);
@@ -1010,11 +1029,13 @@ html[data-theme] .nl-theme-option-active {
 }
 html.oku-high-contrast .nl-theme-trigger,
 html.oku-high-contrast .nl-theme-menu,
-html.oku-high-contrast .nl-theme-option {
+html.oku-high-contrast .nl-theme-option,
+html.oku-high-contrast .nl-theme-option-idle {
   background-color: #000000;
   color: #FFE033;
   border-color: #FFE033;
 }
+html.oku-high-contrast .nl-theme-option-idle:hover,
 html.oku-high-contrast .nl-theme-option-active {
   background-color: #121212;
   color: #FFE033;
@@ -1105,9 +1126,11 @@ html.oku-high-contrast .nl-marker-dot {
   color: var(--nl-bus-text) !important;
 }
 
-/* Beacons/badges/role pins render BEHIND the dot's number. */
+/* Beacons/badges/role pins render BEHIND the dot's number; Bus Now badge
+   peeks cleanly at the top-left corner above the dot. */
 .nl-beacon, .nl-beacon-outer, .nl-badge, .nl-role-pin { z-index: 1; }
 .nl-marker-dot { z-index: 2; }
+.nl-badge.nl-badge-bus { z-index: 3; }
 
 /* Popups anchor ABOVE the marker (JS offset) and never overlap the dot:
    keep a clear gap so the selected stop's own number stays visible. */
