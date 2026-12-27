@@ -1,4 +1,4 @@
-import { CAMPUS_PLACES, ROUTES } from '../data/shuttleData';
+import { CAMPUS_PLACES, ROUTES, getStopCoords } from '../data/shuttleData';
 import type { CampusPlace, RouteDefinition, RouteId } from '../types/shuttle';
 
 /**
@@ -8,7 +8,7 @@ import type { CampusPlace, RouteDefinition, RouteId } from '../types/shuttle';
  * weak or dropped mobile data.
  */
 
-export const ROUTE_CACHE_STORAGE_KEY = 'ngabas_lok_route_cache_v1';
+export const ROUTE_CACHE_STORAGE_KEY = 'ngabas_lok_route_cache_v2';
 export const ROUTE_CACHE_ENDPOINT = '/api/shuttle-routes';
 
 export interface RouteCachePayload {
@@ -41,6 +41,15 @@ export function loadCachedRoutes(rawJson: string | null): RouteCachePayload | nu
     if (!parsed || typeof parsed !== 'object') return null;
     if (!parsed.routes?.route1 || !parsed.routes?.route2) return null;
     if (!Array.isArray(parsed.places) || parsed.places.length === 0) return null;
+    // Reject stale caches whose stop names don't resolve in STOP_COORDS
+    // (e.g. legacy "Kolej Rafflesia" / "Lorong 8 Desa Ilmu" / "(Cempaka)"),
+    // which would otherwise hide college, Asma, and Desa Ilmu stops on the map.
+    for (const route of [parsed.routes.route1, parsed.routes.route2]) {
+      if (!Array.isArray(route.stops) || route.stops.length < 2) return null;
+      if (route.stops.some((stop) => typeof stop !== 'string' || !getStopCoords(stop))) {
+        return null;
+      }
+    }
     return {
       routes: parsed.routes,
       places: parsed.places,

@@ -21,6 +21,7 @@ import {
   resolveStopMarkerPosition,
   roadSegmentBetween,
 } from '../components/leafletMap';
+import { ROUTE_CACHE_STORAGE_KEY, loadCachedRoutes } from './offlineCache';
 import {
   advanceBusStop,
   buildActiveOkuAlerts,
@@ -536,4 +537,46 @@ test('roadSegmentBetween resolves return and terminal stops by index without wra
       assert.equal(leg.length, stopIndices[i + 1] - stopIndices[i] + 1);
     }
   }
+});
+
+test('loadCachedRoutes rejects stale legacy stop names and bumps storage key', () => {
+  assert.equal(ROUTE_CACHE_STORAGE_KEY, 'ngabas_lok_route_cache_v2');
+
+  const staleLegacy = {
+    routes: {
+      route1: {
+        ...ROUTES.route1,
+        stops: [
+          'Pusat Info',
+          'FAB',
+          'Perhentian bas (Allamanda)',
+          'Perhentian Bas (Cempaka)',
+          'Perhentian Water Tower (BRC)',
+        ],
+      },
+      route2: {
+        ...ROUTES.route2,
+        stops: [
+          'Kolej Rafflesia',
+          'Hadapan Asma Cake House',
+          'Lorong 8 Desa Ilmu',
+          'BHEPA',
+          'Perhentian Lake View',
+          'FAB',
+        ],
+      },
+    },
+    places: CAMPUS_PLACES,
+    cachedAt: 1_700_000_000_000,
+  };
+  assert.equal(loadCachedRoutes(JSON.stringify(staleLegacy)), null);
+
+  const valid = {
+    routes: ROUTES,
+    places: CAMPUS_PLACES,
+    cachedAt: 1_700_000_000_000,
+  };
+  const loaded = loadCachedRoutes(JSON.stringify(valid));
+  assert.ok(loaded);
+  assert.deepEqual(loaded.routes.route2.stops, ROUTES.route2.stops);
 });
