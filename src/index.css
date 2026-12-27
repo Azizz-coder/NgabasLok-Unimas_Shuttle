@@ -905,6 +905,16 @@ html[data-theme] .bg-\[\#F4C430\].text-\[\#212529\].border-\[\#E0B020\] {
 .nl-marker-dup .nl-marker-dot {
   box-shadow: 0 0 0 2px var(--nl-marker-halo), 0 2px 5px rgba(0, 0, 0, 0.35);
 }
+/* Duplicate stops' expanded labels open LEFT (opposite their origin's
+   right-side label), so e.g. "10. FAB (Return)"'s callout never covers the
+   FAB marker or its label at detailed zoom. */
+.nl-marker-dup .nl-marker-label,
+.nl-marker-dup .nl-marker-label.nl-label-left {
+  left: auto;
+  right: calc(100% + 4px);
+}
+/* The dup's own numbered dot stays above any neighbouring callout pill. */
+.nl-marker-dup { z-index: 2; position: relative; }
 
 /* Muted full-loop reference polylines (loop context) vs the active leg.
    Reference stays thin/faint in every theme; the pulsing nl-next-leg keeps

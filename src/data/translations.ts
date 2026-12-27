@@ -71,6 +71,8 @@ export interface CopyBundle {
   closestStopLabel: string;
   closestStopOutlierNote: string;
   useThisStopBtn: string;
+  nearestBusStopLabel: string;
+  nearestStopForBoth: string;
   stopRequestTitle: string;
   originLabel: string;
   destinationLabel: string;
@@ -252,6 +254,8 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     closestStopLabel: 'Closest shuttle stop',
     closestStopOutlierNote: 'landmark coordinate looks off — double-check before walking',
     useThisStopBtn: 'Use this stop',
+    nearestBusStopLabel: 'Nearest bus stop',
+    nearestStopForBoth: 'for pick-up & drop-off',
     stopRequestTitle: 'Pick-Up & Drop-Off Stop Request',
     originLabel: 'Origin (Pick-Up)',
     destinationLabel: 'Destination (Drop-Off)',
@@ -435,6 +439,8 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     closestStopLabel: 'Hentian bas terdekat',
     closestStopOutlierNote: 'koordinat mercu tanda nampak jauh — semak dulu sebelum berjalan',
     useThisStopBtn: 'Guna hentian ini',
+    nearestBusStopLabel: 'Hentian bas terdekat',
+    nearestStopForBoth: 'untuk naik & turun',
     stopRequestTitle: 'Permintaan Hentian Naik & Turun',
     originLabel: 'Asal (Naik)',
     destinationLabel: 'Destinasi (Turun)',
@@ -618,6 +624,8 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     closestStopLabel: 'Pondok bas paling dek',
     closestStopOutlierNote: 'koordinat landmark kedak jauh — semak dulu sebelum jalan kaki',
     useThisStopBtn: 'Guna sitok',
+    nearestBusStopLabel: 'Pondok bas paling dek',
+    nearestStopForBoth: 'untuk naik & turun',
     stopRequestTitle: 'Pilih Tempat Naik & Tempat Turun',
     originLabel: 'Dari Sini (Naik)',
     destinationLabel: 'Mok Turun Sitok',
@@ -801,6 +809,8 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     closestStopLabel: 'أقرب محطة حافلات',
     closestStopOutlierNote: 'إحداثيات المعلم تبدو بعيدة — تحقق قبل المشي',
     useThisStopBtn: 'استخدم هذه المحطة',
+    nearestBusStopLabel: 'أقرب محطة حافلات',
+    nearestStopForBoth: 'للصعود والنزول',
     stopRequestTitle: 'طلب محطة الصعود والنزول',
     originLabel: 'نقطة الانطلاق (الصعود)',
     destinationLabel: 'الوجهة (النزول)',
@@ -983,6 +993,8 @@ export const TRANSLATIONS: Record<Language, CopyBundle> = {
     closestStopLabel: '最近班车停靠站',
     closestStopOutlierNote: '地标坐标疑似偏差——步行前请先核实',
     useThisStopBtn: '使用此站点',
+    nearestBusStopLabel: '最近巴士站',
+    nearestStopForBoth: '上车与下车共用',
     stopRequestTitle: '上下车站点预约',
     originLabel: '起点（上车）',
     destinationLabel: '终点（下车）',
