@@ -974,8 +974,10 @@ html[data-theme] .nl-marker-next .nl-marker-dot { border-color: #101418; }
   color: var(--theme-text);
 }
 
-/* ThemeSwitcher: trigger + menu readable with high contrast and on hover
-   in every theme (was hardcoded dark chip + light popover). */
+/* ThemeSwitcher: trigger + menu + items, guaranteed AA contrast in every
+   theme. Rules are self-contained and come AFTER the compat layer, and the
+   component only uses nl-theme-* classes (no Tailwind color utilities that
+   the compat layer would remap out from under these rules). */
 html[data-theme] .nl-theme-trigger,
 html[data-theme] .nl-theme-menu,
 html[data-theme] .nl-theme-option {
@@ -983,14 +985,28 @@ html[data-theme] .nl-theme-option {
   color: var(--theme-surface-header-text);
   border-color: var(--theme-border);
 }
-html[data-theme] .nl-theme-trigger:hover { background-color: var(--theme-surface-2); color: var(--theme-text); }
-html[data-theme] .nl-theme-menu { background-color: var(--theme-surface); border-color: var(--theme-border); }
+html[data-theme] .nl-theme-trigger:hover {
+  background-color: var(--theme-surface-2);
+  color: var(--theme-text);
+}
+/* Popover surface: menu + items sit on --theme-surface with --theme-text —
+   each theme defines this pair at AA (light #FFF/#212529, dark #1F1F1F/
+   #F1F3F5, spacy #121729/#E6EAF5, cyberpunk #14181D/#E8F7FA, botanical
+   #18231C/#E9F2E9). */
+html[data-theme] .nl-theme-menu {
+  background-color: var(--theme-surface);
+  border-color: var(--theme-border);
+}
 html[data-theme] .nl-theme-menu-label { color: var(--theme-text-muted); }
-html[data-theme] .nl-theme-option { color: var(--theme-text); }
-html[data-theme] .nl-theme-option:hover { background-color: var(--theme-surface-2); }
-html[data-theme] .nl-theme-option[data-active="true"] {
+html[data-theme] .nl-theme-option-idle { color: var(--theme-text); }
+html[data-theme] .nl-theme-option-idle:hover {
+  background-color: var(--theme-surface-2);
+  color: var(--theme-text);
+}
+html[data-theme] .nl-theme-option-active {
   background-color: var(--theme-accent-soft);
   color: var(--theme-accent-soft-text);
+  border-color: var(--theme-accent-soft-border);
 }
 html.oku-high-contrast .nl-theme-trigger,
 html.oku-high-contrast .nl-theme-menu,
@@ -999,9 +1015,10 @@ html.oku-high-contrast .nl-theme-option {
   color: #FFE033;
   border-color: #FFE033;
 }
-html.oku-high-contrast .nl-theme-option[data-active="true"] {
+html.oku-high-contrast .nl-theme-option-active {
   background-color: #121212;
   color: #FFE033;
+  border-color: #FFE033;
 }
 
 /* RTL safety: Leaflet panes/controls render correctly under dir="rtl" (AR)

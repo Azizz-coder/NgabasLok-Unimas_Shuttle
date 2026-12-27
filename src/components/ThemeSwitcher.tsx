@@ -94,7 +94,7 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
                 }}
                 data-testid={`theme-option-${id}`}
                 className={`nl-theme-option w-full min-h-[42px] px-3 py-2 flex items-center justify-between gap-2 text-left text-xs font-bold cursor-pointer transition-colors ${
-                  active ? 'bg-[#EDF2FF] text-[#1C3FAA]' : 'text-[#212529] hover:bg-[#F8F9FA]'
+                  active ? 'nl-theme-option-active' : 'nl-theme-option-idle'
                 }`}
               >
                 <span className="flex items-center gap-2.5 min-w-0">

@@ -159,6 +159,15 @@ export async function buildLeafletMap(
     scrollWheelZoom: true,
   });
 
+  // Mobile-safe sizing: the container can mount with stale/zero dimensions
+  // (lazy view switch, keyboard/URL bar shifts, orientation change). Without
+  // invalidateSize, fitBounds computes against the wrong viewport and the
+  // route polyline renders clipped or offset — especially visible on the
+  // longer Route 2 loop. Re-measure on mount settle + every window resize.
+  const remeasure = () => map.invalidateSize();
+  const remeasureTimer = window.setTimeout(remeasure, 250);
+  window.addEventListener('resize', remeasure);
+
   // Dedicated pane for stop markers, elevated above route lines and default
   // overlays so every numbered stop stays clickable.
   const stopPane = map.createPane('nl-stops');
@@ -277,10 +286,14 @@ export async function buildLeafletMap(
 
       if (roadPath.length < 2) return;
 
-      // Fit bounds once per route so the whole loop is visible.
+      // Fit bounds once per route so the whole loop is visible. Re-measure
+      // the container first so bounds are computed against the LIVE viewport
+      // (route switches right after a mobile layout shift otherwise clip the
+      // longer Route 2 loop).
       const routeKey = `${route.id}:${route.stops.length}:${roadPath.length}`;
       if (fittedRoute !== routeKey) {
         fittedRoute = routeKey;
+        map.invalidateSize();
         map.fitBounds(
           L.latLngBounds(roadPath.map((c) => [c.lat, c.lng] as [number, number])),
           { padding: [28, 28] },
@@ -543,6 +556,8 @@ export async function buildLeafletMap(
 
     destroy() {
       map.off('zoomend', syncZoomDetailClass);
+      window.clearTimeout(remeasureTimer);
+      window.removeEventListener('resize', remeasure);
       map.remove();
     },
   };
