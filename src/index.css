@@ -847,52 +847,10 @@ html[data-theme] .bg-\[\#F4C430\].text-\[\#212529\].border-\[\#E0B020\] {
 }
 
 
-/* --- Directional chevrons + Start/Return/Role badges (Leaflet map) --- */
-.nl-arrow-wrap {
-  background: transparent;
-  border: 0;
-  pointer-events: none !important;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-}
-.nl-arrow {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 14px;
-  height: 14px;
-  transform-origin: center center;
-  pointer-events: none;
-}
-.nl-arrow-outbound svg path {
-  fill: var(--nl-route);
-  stroke: var(--nl-marker-halo);
-  stroke-width: 1.2px;
-}
-.nl-arrow-return svg path {
-  fill: var(--nl-marker-bg);
-  stroke: var(--nl-route);
-  stroke-width: 1.8px;
-  stroke-dasharray: 2.5 1.5;
-}
-.nl-arrow-ret-tag {
-  position: absolute;
-  top: -7px;
-  right: -7px;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: var(--nl-marker-bg);
-  color: var(--nl-route);
-  border: 1px solid var(--nl-route);
-  font-size: 7px;
-  font-weight: 900;
-  line-height: 9px;
-  text-align: center;
-  pointer-events: none;
-}
+/* --- Start/Return/Role badges (Leaflet map) --- */
+/* Chevron divIcons were removed from Map View: the muted reference loop +
+   pulsing active leg + beacon communicate direction; diagrammatic arrows
+   remain exclusive to Schematic View. */
 .nl-badge {
   position: absolute;
   top: -5px;
@@ -937,10 +895,23 @@ html[data-theme] .bg-\[\#F4C430\].text-\[\#212529\].border-\[\#E0B020\] {
   box-shadow: 0 0 0 1.5px var(--nl-marker-halo);
 }
 .nl-marker-return { opacity: 0.96; }
-
-@media (prefers-reduced-motion: reduce) {
-  .nl-arrow { animation: none; }
+/* Duplicate-coordinate return/terminal stops: tiny PIXEL offset (~12px
+   up-right) so the ↺ marker sits beside its origin stop instead of on top
+   of it — geography is never shifted (no more Sungai Rengit drift). */
+.nl-marker-dup {
+  transform: translate(10px, -8px);
 }
+/* Keep the duplicated marker's number crisp and above its origin's ring. */
+.nl-marker-dup .nl-marker-dot {
+  box-shadow: 0 0 0 2px var(--nl-marker-halo), 0 2px 5px rgba(0, 0, 0, 0.35);
+}
+
+/* Muted full-loop reference polylines (loop context) vs the active leg.
+   Reference stays thin/faint in every theme; the pulsing nl-next-leg keeps
+   its full-weight emphasis. */
+.nl-route-ref-outbound { stroke-opacity: 0.45; }
+.nl-route-ref-return { stroke-opacity: 0.4; }
+html[data-theme] .nl-route-ref { stroke: var(--nl-route); }
 
 /* ================================================================
    AUDIT FIXES (P0/P1): distinct Route 1 vs Route 2 actives, crowd bar
@@ -977,12 +948,6 @@ html[data-theme] .nl-beacon {
   color: #101418;
 }
 html[data-theme] .nl-marker-next .nl-marker-dot { border-color: #101418; }
-
-/* Chevrons: halo-backed filter so solid outbound & dashed hollow return
-   chevrons remain sharp over dark themes and satellite tiles. */
-html[data-theme] .nl-arrow {
-  filter: drop-shadow(0 0 2px var(--nl-marker-halo)) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.55));
-}
 
 /* Leaflet popup close button + bar controls: theme-following (default
    Leaflet styles are hardcoded near-black on white). */
@@ -1051,15 +1016,6 @@ html.oku-high-contrast .nl-theme-option[data-active="true"] {
   pointer-events: none !important;
 }
 
-/* Chevron leg markers: hidden at overview zoom (< 15). The container gets
-   nl-zoom-lean from JS; chevrons only render at zoom >= 15. */
-.nl-zoom-lean .nl-arrow-wrap {
-  display: none;
-}
-/* The next-leg chevron keeps a dedicated class so it can stay visible if
-   needed, but at lean zoom the pulsing polyline alone already communicates
-   direction — chevrons stay hidden. */
-
 /* Nearby-stop disambiguator rows inside stop popups: clean, tappable
    alternate targets for overlapping/nearby stops. */
 .nl-popup-nearby {
@@ -1086,4 +1042,51 @@ html.oku-high-contrast .nl-theme-option[data-active="true"] {
 .nl-popup-nearby-btn:hover {
   background: var(--theme-accent-soft, #EDF2FF);
   color: var(--theme-accent-soft-text, #1C3FAA);
+}
+
+/* ================================================================
+   GUARANTEED STOP-NUMBER VISIBILITY (1..N) — every theme, every state.
+   The numbered dot keeps a high-contrast background/text/border trio in
+   all themes (light, dark, spacy, cyberpunk, botanical, oku) and through
+   selected / pickup / dropoff / next / duplicate / bus states, and sits
+   above badges, beacons, role pins, and the muted reference polyline.
+   ================================================================ */
+
+/* The number itself: always opaque text on a solid dot — never washed out
+   by theme tokens that could match the tile background. */
+.nl-marker-dot {
+  background: var(--nl-marker-bg) !important;
+  color: var(--nl-marker-text) !important;
+}
+html.oku-high-contrast .nl-marker-dot {
+  background: #FFE033 !important;
+  color: #000000 !important;
+  border-color: #000000 !important;
+}
+
+/* Selected / beacon / dup variants change the RING, not the fill, so the
+   number inside stays legible. */
+.nl-marker-selected .nl-marker-dot {
+  outline-color: var(--nl-marker-border);
+}
+.nl-marker-next .nl-marker-dot {
+  background: var(--nl-next) !important;
+  color: var(--nl-next-text, #101418) !important;
+}
+.nl-marker-dup .nl-marker-dot {
+  background: var(--nl-bus-bg) !important;
+  color: var(--nl-bus-text) !important;
+}
+
+/* Beacons/badges/role pins render BEHIND the dot's number. */
+.nl-beacon, .nl-beacon-outer, .nl-badge, .nl-role-pin { z-index: 1; }
+.nl-marker-dot { z-index: 2; }
+
+/* Popups anchor ABOVE the marker (JS offset) and never overlap the dot:
+   keep a clear gap so the selected stop's own number stays visible. */
+.leaflet-popup {
+  margin-bottom: 18px;
+}
+.leaflet-popup-content-wrapper {
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
 }

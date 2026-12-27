@@ -14,7 +14,6 @@ import {
   snapToNearestStop,
 } from '../data/shuttleData';
 import {
-  DUP_OFFSET,
   computePixelBearingDeg,
   computeStopPathIndices,
   getLegPhase,
@@ -504,17 +503,19 @@ test('getLegPhase and getReturnPhaseStartPathIndex split outbound vs return legs
   }
 });
 
-test('resolveStopMarkerPosition keeps primary stops exact and offsets duplicates only', () => {
+test('resolveStopMarkerPosition anchors ALL stops on exact coordinates (no lat/lng drift)', () => {
   const base = getStopCoords('FAB')!;
   const primary = resolveStopMarkerPosition(base, 0);
   assert.deepEqual(primary, base);
 
+  // Duplicate return/terminal stops (FAB Return, Pusat Info Terminal,
+  // Rafflesia Return) must stay on the SAME exact coordinates — visual
+  // separation is a CSS pixel offset (.nl-marker-dup), never a geography
+  // shift that would drop pins into the forest/river (Sungai Rengit drift).
   const dup1 = resolveStopMarkerPosition(base, 1);
   const dup2 = resolveStopMarkerPosition(base, 2);
-  assert.notDeepEqual(dup1, base);
-  assert.notDeepEqual(dup2, base);
-  assert.notDeepEqual(dup1, dup2);
-  assert.ok(Math.abs(dup1.lat - base.lat - DUP_OFFSET) < 1e-9);
+  assert.deepEqual(dup1, base);
+  assert.deepEqual(dup2, base);
 });
 
 test('roadSegmentBetween resolves return and terminal stops by index without wrapping', () => {
